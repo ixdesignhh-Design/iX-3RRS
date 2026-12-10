@@ -1,0 +1,90 @@
+# Robot X – przekazanie: OPROGRAMOWANIE (stan 2026-12-10, firmware 0.17 / aplikacja 0.28)
+
+**Jak zacząć:** wrzuć ZIP `Robot_X_przekazanie_soft_v0_28_fw_0_17` i napisz „Przeczytaj START_SOFT.md i zaczynamy”.
+W tym czacie: **tylko soft** (firmware GT2560 + aplikacja Android). Obudowa/3D idzie w osobnym czacie.
+
+## Zasady współpracy
+- Po polsku, **krótko** (czytam na telefonie).
+- **Najpierw ustalamy, potem kodujemy.** Nie kazać mierzyć ponownie tego, co już zmierzone.
+- ZIP-y i foldery z wersją w nazwie, podkreślenia (np. `IXIMUDisplayProRobot_v0_27`, `iX_Robot_Firmware_v0_17`); starej wersji nie nadpisywać. W firmware nazwa `.ino` = nazwa folderu.
+- Aplikacja budowana w „Code on the Go” na telefonie (Galaxy S23 Ultra). Biblioteki **dozwolone, jeśli coś poprawiają** (od 0.27: Vosk + JNA z Maven Central), klasyczne View, nie Compose. applicationId bez zmian, versionCode +1 przy każdej paczce (teraz **34 / 0.28**).
+- Styl aplikacji: iX AI Software, iOS 2026 (płynny, przezroczysty), 3D-przyciski, splash, menu ustawień, suwaki. Wygląd na końcu, funkcje najpierw.
+- **Każdą zmianę firmware testować na simavr** (ATmega2560) przed wysłaniem; Kotlin sprawdzać kotlinc + android.jar (oczekiwane błędy tylko R).
+
+## Aktualne wersje (w tym ZIP-ie)
+| Element | Wersja | Folder |
+|---|---|---|
+| Firmware GT2560 | **0.17** (wgranie z telefonu: Ustawienia → Aktualizuj robota, albo z komputera) | `iX_Robot_Firmware_v0_17/` (+ `.hex`) |
+| Aplikacja | **0.28** (versionCode 34) – modele Vosk (pl, de, spk) dodać wg `VOSK_MODELE.txt` | `IXIMUDisplayProRobot_v0_28/` |
+| Model 3D (podgląd, three.js) | obudowa 0.7.2 | `Robot_X_model_3D_v0_7_2.html` |
+Pełna historia: `HISTORIA_START_TUTAJ_v0_28.md`.
+
+## Sprzęt (ustalone)
+- Elektronika w **podstawie** (GT2560, hub USB, LCD2004, wentylator 40 mm, DC 12 V). Do obracanej kopuły: 3 przewody NEMA szyi, USB, HDMI.
+- **Obrót**: cała kopuła z szyją na łożysku 4", koło **112 z.** (zewnętrzne, kierunek odwrócony), zębnik 15 z. → YAWZ 112. **Jedna krańcówka** (z tyłu, ok. −118°) – wystarcza; druga niepodłączona (ewentualnie później na ESP32).
+- **Płetwy**: 2 serwa (MG90S + podobne plastikowe), lewa Z-MAX (pin 32), prawa Y-MAX (pin 28), zasilanie z osobnej przetwornicy 5–6 V, masa wspólna.
+- **Wyjścia 12 V**: HE0 = światło strefa 1, HE1 = światło strefa 2 (taśmy jednokolorowe cyjan), FAN = wentylator, BED = zapas.
+- **Czujniki (podstawa)**: A8/T0 = stuknięcie KY-031, A9/T1 = fotorezystor KY-018 (S i −), A10/TB = kontaktron KY-025 (DO). Domyślnie wyłączone w aplikacji.
+- Taśmy WS2812 **brak** (Liczba diod = 0). Listwa LED z lampki (16 diod, sterowanie liniami, nie adresowalna) – nie używamy.
+- ESP32 (później) – przez hub USB prosto do telefonu: HC-SR04, 2 mikrofony cyfrowe (kierunek dźwięku), RC522, IR 1838, ewentualnie WS2812.
+- Pilot Bluetooth (do zdjęć) – paruje się z telefonem, aplikacja mapuje przyciski na emocje.
+
+
+## STAN PO 0.28 / 0.17 (2026-12-10, noc) – najnowsze
+- Zrobione: słuchanie bez „X” (3 tryby), Pamięć X (osoby, urodziny, zakupy, zadania, przypomnienia, kopia), rozpoznawanie mówiącego po głosie,
+  porządek menu. Czekamy na testy użytkownika (modele pl/de/spk w assets, nauka głosu, przypomnienia).
+- Zasada: karty zawsze w odpowiedniej kategorii menu (CAT_MAP w MainActivity) – użytkownik nie chce szukać.
+
+## STAN PO 0.27 / 0.17 (2026-12-10, 19:30)
+- Zrobione: taśma RGB z kolorami emocji, asystent zna i ustawia kolor, tryby głosu Robot/AI, ucho offline „X” (Vosk, PL/DE), ok. 60 komend,
+  powrót do „Życia” (mina/stan/pozycja), „zostań tak”/„wróć”. Szczegóły: HISTORIA_START_TUTAJ_v0_27.md.
+- Talerz obrotu: później (drukarka Neptune 4 Max – błąd Klippera zawsze w tym samym miejscu). Koła: na razie nie.
+- Czekamy na wyniki testów użytkownika (modele w assets, build, słowo „X”, kolory, komendy).
+
+## AKTUALIZACJA 2026-12-10 18:20
+- Taśma RGB podłączona: **„+” na lewej śrubie POTWIERDZONE** (świeci czerwony z HEATER1 przy fw 0.16). Niebieski na HOT_BED podłączony (fw 0.16 go nie steruje).
+  **Zielony NIE podłączony** – brak rozłącznej wtyczki 2-pin do HEATER2 (użytkownik kupi, raster 5,08 albo 3,81 mm do zmierzenia).
+- Robot wstępnie złożony, kopuła pomalowana (ciemna, biały pasek, logo), ekran na górze, telefon w uchwycie z ładowaniem bezprzewodowym na brzuchu.
+  Na próbę założone 2 duże koła na podstawie – pytanie otwarte: jakie silniki, czy robot ma jeździć (wtedy obowiązkowo czujniki krawędzi IR w dół + HC-SR04).
+- ESP użytkownika: ESP32-S3-N16R8 DevKitC (2× USB-C) → czujniki w podstawie przez hub USB (HC-SR04, 2 mikrofony PDM – kierunek dźwięku, IR, WS2812);
+  GOOUUU ESP32-S3-CAM V1.5 → kamera w głowie (wykrywanie twarzy na płytce); ACEBOTT ESP32-Max V1.0 (format Uno) + HW-130 (2× L293D, ok. 0,6 A/kanał) → jazda (tylko małe silniki DC).
+
+## STAN NA KONIEC CZATU (2026-12-10, 17:15)
+- Wgrane: firmware 0.16 + aplikacja 0.26. Użytkownik: „robot dużo lepiej reaguje na ruch”. Talerz obrotu jeszcze NIE wydrukowany → „Obrót kopuły zamontowany” WYŁ.
+- (ZROBIONE w 0.17/0.27) taśma RGB 12 V (4 przewody, wspólny +12V) z kolorami emocji.
+  - Podłączenie (rysunek `docs/Tasma_RGB_podlaczenie.png`): +12V → HEATER1 „+” (lewa śruba), R → HEATER1 „−” (pin 2), G → HEATER2 „−” (pin 3), B → HOT_BED „−” (pin 4).
+  - „+” = lewa śruba – POTWIERDZONE (taśma świeci na czerwono).
+  - Plan kolorów: spokój cyjan iX (oddech), radość żółty/pomarańczowy pulsujący, złość czerwony migot, smutek przygaszony niebieski, zdziwienie biały błysk, ciekawość turkus fala, mowa – puls z głosem, słuchanie delikatny zielony, sen granat wolny oddech, pobudka granat→świt. Płynne przejścia.
+  - Aplikacja: kolor spokoju (wybór), jasność, test kanałów R/G/B, przełącznik trybu „RGB na HE0/HE1/BED” (zamiast 2 stref jednokolorowych).
+  - Firmware dziś: lightTask steruje HE0 i HE1 tym samym oddechem (2 strefy), BED wolny; stary tryb rgb12v używał HE0/HE1/FAN – przerobić na HE0/HE1/BED.
+- Do zmierzenia przez użytkownika: złącza FAN1/FAN2/FAN3 i PWM_FAN („+ − S”) – czy sterowane (pin 7 przełącza minus = wariant A) czy „S” to tylko sygnał 5 V (wariant B → przenieść wentylator, zmienić pin). Złącze 4-pin bez opisu obok PWM_FAN – nieznane (prosić o zdjęcie z bliska).
+- Mapa złączy płyty: `docs/GT2560_zlacza_Robot_X.png` (numerki na zdjęciu + tabela). Styl rysunków: poziomo, ciemne tło, tylko 2 akcenty (cyjan = wolne, pomarańczowa obwódka = sprawdzić) – użytkownik NIE lubi wielu kolorów i długich pionowych obrazków.
+- Sprzęt omówiony: sprężyny pod platformą (3 naciskowe co 120° między przegubami, ok. 2 N każda) + odbojnik korby 2° pod krańcówką – temat do czatu 3D.
+- Czujniki z zestawu użytkownika (do ESP32 później): HC-SR04, RC522 + brelok, IR 1838, 2 mikrofony cyfrowe (DATA/CLK), KY-037/038, joystick, OLED 0,96/0,91, TFT 1,8", ESP32-C6, pilot BT (już obsłużony w aplikacji).
+- Narzędzia z tego czatu: `tools/harness.c` (simavr: silniki, krańcówki z AVR_IOCTL_IOPORT_SET_EXTERNAL, serwa, PWM, PING), `tools/build.sh` (avr-gcc + ArduinoCore-avr + Adafruit_NeoPixel), skrypty testów `tools/t*.txt`, `tools/FakeBoot.kt` (test wgrywania), `tools/*.py` (rysunki płyty, PIL).
+
+## Do sprawdzenia po wgraniu 0.16 / 0.26 (czekamy na wyniki użytkownika)
+0. Bazowanie z głową siedzącą na krańcówkach (naprawiony kierunek pierwszego ruchu), talerz obrotu jeszcze niewydrukowany → „Obrót kopuły zamontowany” WYŁ.
+0b. Oczy: tryb IMU „Żywe/Kulki” (koniec „myśliwca”), osobne ustawienia na rodzaj oczu, emocje (złość!), mruganie w skórkach pełnoekranowych.
+0c. Czujniki telefonu, NFC, nastrój, gesty, przytakiwanie, dźwięki – odczucia użytkownika.
+1. Czy zniknęło szarpanie/drgania (przyczyna: WS2812 wyłączało przerwania).
+2. Łączenie telefonu bez zawieszania płyty i bez utraty bazowania.
+3. Kierunek obrotu (przycisk „Obrót −10°” → krzywka do krańcówki) i bazowanie obrotu.
+4. Płetwy: środki (FTRIM), cisza w spoczynku, ruch wtórny.
+5. Spojrzenia: oczy → głowa → kopuła, mrugnięcie przy dużym obrocie.
+6. Sen aplikacji ↔ sen robota; czujniki po podłączeniu.
+7. Aktualizacja z telefonu przy następnej wersji (log w `Android/data/design.ix.imudisplaypro/files/robot_flash_log.txt`).
+
+## Następne pomysły (nie zrobione)
+- Klaśnięcie z mikrofonu (mikrofon zajęty przez asystenta – trzeba wspólnego odczytu poziomu).
+- Sprężyny pod platformą głowy (3 naciskowe co 120° między przegubami) + odbojnik korby 2° pod krańcówką – czat 3D.
+- Szturchnięcie głowy z IMU DK2 → STARTLE (komenda już jest w firmware).
+- Limity ruchu zgodne z nowym kołnierzem (SHELL – tablica w `limits_shell.h` jest jeszcze dla starej skorupy v5!).
+- ESP32: odległość (nachyla się / cofa), kierunek dźwięku, RFID (powitanie po imieniu), pilot IR.
+- Kamera UVC w DK2, porównanie IMU telefon↔DK2, podgląd 3D na żywo, tryb koncertowy.
+
+## Narzędzia (dla Claude)
+- Firmware: avr-gcc + ArduinoCore-avr + Adafruit_NeoPixel; simavr (libsimavr) z własnym harness.c: wirtualne silniki (liczenie kroków), krańcówki (AVR_IOCTL_IOPORT_SET_EXTERNAL – inaczej simavr nadpisuje podciągane piny), serwa, PWM, PING/PONG. ADC w simavr nie działa → `-DSIM_TEST` + komenda SIMLDR.
+- Aplikacja: kotlinc 1.9 (-J-Xmx6g) + android.jar (android-34, Sable/android-platforms).
+- Wgrywanie: test Stk500v2 na udawanym bootloaderze (FakeBoot) z zerwanym łączem → wznowienie od strony.
+- Model 3D: `Robot_X_model_3D_v0_7_2.html` – IK = port `kin.cpp` (D 31, CR 40, RP 30, L 102,5, korba −56…+70, kula 41°).

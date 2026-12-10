@@ -1,0 +1,190 @@
+package design.ix.imudisplaypro
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.RandomAccessFile
+import java.util.Locale
+
+/**
+ * Zapasowy mózg: rozpoznawanie mowy Androida (pl-PL) → Groq (model OpenAI-zgodny, narzędzia robota)
+ * → głos Androida z efektem robota. Wymaga darmowego klucza z console.groq.com. — iX AI Software
+ */
+object GroqAi {
+    private val main = Handler(Looper.getMainLooper())
+    private var sr: SpeechRecognizer? = null
+    @Volatile private var running = false
+    private val history = ArrayList<JSONObject>()
+
+    private fun system() = AiConfig.persona + " Na końcu odpowiedzi możesz dodać znacznik emocji w nawiasach kwadratowych: " +
+        "[happy], [sad], [angry], [surprised] albo [neutral]. Nie używaj Markdown ani emoji. " +
+        (if (de()) "WICHTIG: Antworte immer auf Deutsch, kurz und natürlich. " else "") + "Teraz jest " +
+        java.text.SimpleDateFormat("EEEE d MMMM yyyy, HH:mm", Locale("pl", "PL")).format(java.util.Date()) + ". " +
+        Pamiec.promptContext().let { if (it.isBlank()) "" else "Z twojej pamięci: $it" }   // v0.28
+
+    /** v0.27: rozpoznawanie Androida trzyma mikrofon (VoskEar odpoczywa) */
+    @Volatile private var listening = false
+    fun isListening() = running && listening
+    private fun de() = Ai.ctx?.let { Prefs(it).voiceLang } == "de"
+
+    fun start(c: Context) {
+        if (AiConfig.groqKey.isBlank()) { Ai.error("Brak klucza Groq — wpisz go w zakładce Robot → AI"); return }
+        running = true
+        main.post { listen(c) }
+    }
+
+    fun stop() {
+        running = false
+        main.post { try { sr?.destroy() } catch (_: Exception) {}; sr = null }
+        Tts.stop()
+    }
+
+    private fun listen(c: Context) {
+        if (!running) return
+        if (!SpeechRecognizer.isRecognitionAvailable(c)) { Ai.error("Rozpoznawanie mowy niedostępne na tym telefonie"); return }
+        val r = sr ?: SpeechRecognizer.createSpeechRecognizer(c).also { sr = it }
+        r.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) { listening = true; Ai.listening() }
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() { listening = false; Ai.thinking() }
+            override fun onError(error: Int) {
+                listening = false
+                // 7 = brak dopasowania, 6 = cisza → koniec rozmowy
+                if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) { Ai.idle(); Ai.active = false; running = false; Ai.status = "gotowe (cisza)" }
+                else Ai.error("Rozpoznawanie mowy: błąd $error")
+            }
+            override fun onResults(results: Bundle?) {
+                val t = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                listening = false
+                if (t.isBlank()) { Ai.idle(); Ai.active = false; running = false; return }
+                Ai.userSaid(t)
+                // v0.27: czysta komenda („w lewo”, „na zielono”) – wykonana od razu, bez pytania modelu
+                if (VoiceCmd.onAiText(t)) { if (running && AiConfig.continuous) main.postDelayed({ listen(c) }, 900) else { Ai.idle(); Ai.active = false; running = false }; return }
+                Ai.thinking()
+                Thread { ask(c, t) }.start()
+            }
+            override fun onPartialResults(partial: Bundle?) {
+                partial?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { if (it.isNotBlank()) RobotBus.sayQuiet("Ty: $it", 1500) }
+            }
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+        })
+        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, if (de()) "de-DE" else "pl-PL").putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+        r.startListening(i)
+    }
+
+    private fun post(body: JSONObject): JSONObject {
+        val r = MiniHttp.post("https://api.groq.com/openai/v1/chat/completions", body.toString(), mapOf("Authorization" to "Bearer ${AiConfig.groqKey.trim()}"))
+        if (r.code !in 200..299) throw Exception("Groq HTTP ${r.code}: ${r.body.take(160)}")
+        return JSONObject(r.body)
+    }
+
+    private fun ask(c: Context, text: String) {
+        try {
+            history.add(JSONObject().put("role", "user").put("content", text))
+            while (history.size > 12) history.removeAt(0)
+            var answer = ""
+            for (round in 0 until 4) {
+                val msgs = JSONArray().put(JSONObject().put("role", "system").put("content", system()))
+                history.forEach { msgs.put(it) }
+                val res = post(JSONObject().put("model", AiConfig.groqModel).put("messages", msgs)
+                    .put("tools", AiTools.openAiList()).put("tool_choice", "auto").put("temperature", 0.7).put("max_tokens", 400))
+                val msg = res.getJSONArray("choices").getJSONObject(0).getJSONObject("message")
+                val calls = msg.optJSONArray("tool_calls")
+                if (calls != null && calls.length() > 0) {
+                    history.add(JSONObject().put("role", "assistant").put("content", msg.optString("content", "")).put("tool_calls", calls))
+                    for (k in 0 until calls.length()) {
+                        val tc = calls.getJSONObject(k); val fn = tc.getJSONObject("function")
+                        val args = try { JSONObject(fn.optString("arguments", "{}").ifBlank { "{}" }) } catch (_: Exception) { JSONObject() }
+                        val out = AiTools.call(fn.optString("name"), args)
+                        history.add(JSONObject().put("role", "tool").put("tool_call_id", tc.optString("id")).put("content", out))
+                    }
+                    continue
+                }
+                answer = msg.optString("content", "").trim()
+                history.add(JSONObject().put("role", "assistant").put("content", answer))
+                break
+            }
+            // znacznik emocji
+            Regex("\\[(happy|sad|angry|surprised|neutral)]", RegexOption.IGNORE_CASE).find(answer)?.let { Ai.emotion(it.groupValues[1]) }
+            answer = answer.replace(Regex("\\[[a-zA-Z]+]"), "").replace("*", "").trim()
+            if (answer.isEmpty()) answer = "Gotowe."
+            Ai.robotSays(answer)
+            Tts.speak(c, answer) {
+                if (running && AiConfig.continuous) main.post { listen(c) } else { Ai.idle(); Ai.active = false; running = false }
+            }
+        } catch (e: Exception) { Ai.error("Groq: ${e.message}") }
+    }
+}
+
+/**
+ * Głos Androida (pl-PL) z efektem robota: synteza do pliku → efekt → odtwarzanie z poziomem dla ust.
+ * Używany przez Groq i do czytania powiadomień.
+ */
+object Tts {
+    private var tts: TextToSpeech? = null
+    @Volatile private var ready = false
+    @Volatile private var stopFlag = false
+
+    fun init(c: Context) {
+        if (tts != null) return
+        tts = TextToSpeech(c.applicationContext) { st ->
+            ready = st == TextToSpeech.SUCCESS
+            if (ready) tts?.setLanguage(if (Ai.ctx?.let { Prefs(it).voiceLang } == "de") Locale.GERMANY else Locale("pl", "PL"))
+        }
+    }
+
+    fun stop() { stopFlag = true; try { tts?.stop() } catch (_: Exception) {} }
+
+    fun speak(c: Context, text: String, done: () -> Unit) {
+        init(c)
+        stopFlag = false
+        val t = tts
+        if (t == null || !ready) { Handler(Looper.getMainLooper()).postDelayed({ if (ready) speak(c, text, done) else done() }, 800); return }
+        t.setPitch(AiConfig.voicePitch / 100f); t.setSpeechRate(AiConfig.voiceRate / 100f)
+        try { t.setLanguage(if (Prefs(c).voiceLang == "de") Locale.GERMANY else Locale("pl", "PL")) } catch (_: Exception) {}   // v0.27: przełącznik języka
+        val f = File(c.cacheDir, "ix_tts.wav")
+        val id = "ix" + System.nanoTime()
+        t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {}
+            override fun onDone(utteranceId: String?) { if (utteranceId == id) Thread { play(f); done() }.start() }
+            @Deprecated("Deprecated in Java") override fun onError(utteranceId: String?) { done() }
+        })
+        Ai.speaking()
+        t.synthesizeToFile(text, null, f, id)
+    }
+
+    /** Odtwarza plik WAV (PCM 16 bit mono) przez VoicePlayer (efekt robota + poziom ust). */
+    private fun play(f: File) {
+        try {
+            RandomAccessFile(f, "r").use { raf ->
+                val hdr = ByteArray(44); raf.readFully(hdr)
+                val rate = (hdr[24].toInt() and 0xFF) or ((hdr[25].toInt() and 0xFF) shl 8) or ((hdr[26].toInt() and 0xFF) shl 16)
+                val ch = hdr[22].toInt()
+                val p = VoicePlayer(if (rate in 8000..48000) rate else 22050)
+                val buf = ByteArray(4096); val pcm = ShortArray(2048)
+                while (!stopFlag) {
+                    val n = raf.read(buf); if (n <= 0) break
+                    var k = 0; var i = 0
+                    while (i + 1 < n) { pcm[k++] = ((buf[i].toInt() and 0xFF) or (buf[i + 1].toInt() shl 8)).toShort(); i += 2 * ch.coerceAtLeast(1) }
+                    p.write(pcm, k)
+                }
+                Thread.sleep(250); p.release()
+            }
+        } catch (e: Exception) { HmdBus.log("TTS: ${e.message}") }
+        Ai.voiceLevel = 0f
+    }
+}

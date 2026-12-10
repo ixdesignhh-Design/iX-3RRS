@@ -1,0 +1,7 @@
+@QUIET 1
+500 HOME
+8500 SLEEP
+13000 @RGB sen
+14500 @RGB sen
+15000 RGB 255 0 0 2 5
+16000 @RGB ręczny czerwony nad snem
