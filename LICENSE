@@ -1,0 +1,68 @@
+Copyright (c) 2026 iX Design Hamburg. Wszelkie prawa zastrzeżone. / All rights reserved.
+
+================================================================================
+POLSKI
+================================================================================
+
+Oprogramowanie „Robot X” (iX-3RRS) – w tym aplikacja Android
+(IXIMUDisplayProRobot), firmware płyty sterującej (iX_Robot_Firmware), model 3D,
+narzędzia, dokumentacja, grafiki i wszystkie pozostałe pliki w tym repozytorium
+(dalej: „Oprogramowanie”) – jest własnością iX Design Hamburg.
+W aplikacji Oprogramowanie występuje pod oznaczeniem „iX AI Software”.
+
+To repozytorium jest publicznie widoczne wyłącznie w celu prezentacji.
+Publiczna dostępność kodu NIE oznacza udzielenia jakiejkolwiek licencji.
+
+Bez uprzedniej pisemnej zgody iX Design Hamburg zabronione jest:
+  1. kopiowanie, powielanie lub rozpowszechnianie Oprogramowania w całości
+     lub w części,
+  2. modyfikowanie Oprogramowania i tworzenie utworów zależnych,
+  3. używanie Oprogramowania w celach komercyjnych lub w innych produktach,
+  4. sprzedaż, wynajem, udzielanie sublicencji lub udostępnianie Oprogramowania
+     osobom trzecim,
+  5. usuwanie lub zmienianie informacji o prawach autorskich.
+
+Dozwolone jest wyłącznie przeglądanie kodu w serwisie GitHub oraz rozwidlenie
+(„fork”) w zakresie wymaganym przez Warunki korzystania z serwisu GitHub.
+
+Komponenty firm trzecich zawarte w repozytorium podlegają własnym licencjom –
+patrz plik THIRD_PARTY_NOTICES.md. Niniejsza licencja ich nie obejmuje.
+
+OPROGRAMOWANIE JEST DOSTARCZANE „TAK JAK JEST”, BEZ JAKICHKOLWIEK GWARANCJI.
+WŁAŚCICIEL NIE ODPOWIADA ZA SZKODY WYNIKAJĄCE Z JEGO UŻYCIA, W TYM ZA SZKODY
+SPOWODOWANE PRZEZ RUCHOME CZĘŚCI ROBOTA, ZASILANIE LUB OPROGRAMOWANIE PŁYTY.
+
+Zapytania o licencję: przez konto GitHub ixdesignhh-Design.
+
+================================================================================
+ENGLISH
+================================================================================
+
+The "Robot X" software (iX-3RRS) – including the Android app
+(IXIMUDisplayProRobot), the controller firmware (iX_Robot_Firmware), the 3D
+model, tools, documentation, graphics and all other files in this repository
+(the "Software") – is the property of iX Design Hamburg.
+Inside the app the Software is labelled "iX AI Software".
+
+This repository is publicly visible for presentation purposes only.
+Public availability of the source code does NOT grant any license.
+
+Without prior written permission from iX Design Hamburg you may not:
+  1. copy, reproduce or distribute the Software, in whole or in part,
+  2. modify the Software or create derivative works,
+  3. use the Software commercially or in other products,
+  4. sell, rent, sublicense or otherwise make the Software available to
+     third parties,
+  5. remove or alter copyright notices.
+
+You may only view the code on GitHub and fork it to the extent required by
+the GitHub Terms of Service.
+
+Third-party components included in this repository are governed by their own
+licenses – see THIRD_PARTY_NOTICES.md. This license does not apply to them.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. THE OWNER
+SHALL NOT BE LIABLE FOR ANY DAMAGES ARISING FROM ITS USE, INCLUDING DAMAGES
+CAUSED BY THE ROBOT'S MOVING PARTS, POWER SUPPLY OR CONTROLLER FIRMWARE.
+
+License inquiries: via the GitHub account ixdesignhh-Design.
