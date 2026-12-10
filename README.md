@@ -1,7 +1,7 @@
 # iX-3RRS – Robot X
 
 **Robot biurkowy z ekspresyjną głową na równoległym mechanizmie 3-RRS, z telefonem jako „brzuchem” i mózgiem.**
-Patrzy, kiwa, przechyla głowę, chowa się do kopuły, macha płetwami, świeci kolorami emocji, słucha komend „X, …”
+Patrzy, kiwa, przechyla głowę, chowa się do kopuły, świeci kolorami emocji, słucha komend „X, …”
 i odpowiada głosem, także bez internetu. Projekt i oprogramowanie: iX Design Hamburg („iX AI Software”).
 
 <p align="center">
@@ -29,7 +29,7 @@ i odpowiada głosem, także bez internetu. Projekt i oprogramowanie: iX Design H
 | **Głowa / oczy** | Panel z gogli Oculus Rift DK2 (5,7″ AMOLED, wbudowany czujnik ruchu IMU), sterowany przez HDMI z telefonu; płytka HDMI → MIPI |
 | **Szyja** | Równoległy mechanizm **3-RRS**: 3 × NEMA 17 (200 kroków, 1/16 mikrokroku) z korbami; korba 40 mm, pręt 102,5 mm, przeguby kulowe (do 41°); zakres korby −56…+70°; maks. wychylenie głowy 30° |
 | **Obrót kopuły** | Cała kopuła z szyją na łożysku 4″, wieniec 112 zębów / zębnik 15 zębów (≈ 7,5 : 1), silnik NEMA 17, jedna krańcówka (talerz w przygotowaniu) |
-| **Płetwy** | 2 serwa (MG90S i podobne), osobna przetwornica 5–6 V |
+| **Płetwy** | W przygotowaniu (mechanika niegotowa). Firmware i aplikacja już je obsługują: 2 serwa (MG90S i podobne), osobna przetwornica 5–6 V |
 | **Sterownik** | Geeetech GT2560 Rev A (ATmega2560), sterowniki krokowe na płycie, LCD2004 z pokrętłem, zasilanie 12 V, wentylator 40 mm |
 | **Światło** | Taśma LED RGB 12 V w kopule, kolory emocji z płynnymi przejściami (wyjścia HEATER1 / HEATER2 / HOT_BED) |
 | **Czujniki w podstawie** | Stuknięcie (KY-031), światło (KY-018), kontaktron (KY-025) – opcjonalne |
@@ -42,10 +42,11 @@ i odpowiada głosem, także bez internetu. Projekt i oprogramowanie: iX Design H
 
 Schemat złączy płyty: [`AI_robot/docs/GT2560_zlacza_Robot_X.png`](AI_robot/docs/GT2560_zlacza_Robot_X.png)
 
-## Wizualizacje docelowe
+## Wizualizacje koncepcyjne
 
-Koncepcje wyglądu i wymiarów, do których zmierza projekt obudowy. Część elementów (np. przekładnie planetarne, ESP32 w korpusie,
-pręty z włókna węglowego, zmotoryzowany uchwyt telefonu) to kierunki rozwoju, a nie stan obecnego prototypu.
+> **To nie jest ten robot.** Poniższe obrazy to wizualizacje koncepcyjne – inspiracja wyglądu, a nie projekt wykonawczy
+> ani opis prototypu. Mechanika, wymiary, podzespoły i wygląd zmieniają się w trakcie pracy; aktualny stan pokazują
+> wyłącznie zdjęcia w sekcji „Rozwój prototypu”.
 
 <p align="center">
   <img src="docs/img/koncept_przekroj.jpg" width="49%" alt="Koncepcja – przekrój mechaniki">
@@ -55,9 +56,11 @@ pręty z włókna węglowego, zmotoryzowany uchwyt telefonu) to kierunki rozwoju
   <img src="docs/img/koncept_wymiary.jpg" width="98%" alt="Koncepcja – wymiary: głowa 17 × 10 × 2 cm, korpus Ø 18 cm, wysokość 15 cm">
 </p>
 
-**Wymiary docelowe (koncepcja):** głowa 17 × 10 × 2 cm · korpus Ø 18 cm · wysokość korpusu 15 cm.
+Wymiary na wizualizacji (głowa 17 × 10 × 2 cm, korpus Ø 18 cm, wysokość 15 cm) są orientacyjne i nie stanowią założeń projektu.
 
 ## Rozwój prototypu
+
+Projekt jest w toku – kolejne zdjęcia będą dodawane na bieżąco.
 
 | | |
 |---|---|
