@@ -4,10 +4,15 @@ fun main() {
         "zaświeć na czerwono", "kiwnij i zaświeć na zielono", "ręce w górę", "prawa ręka", "pomachaj", "zatańcz", "ciesz się", "zgaś światło",
         "tęcza", "jaśniej", "patrz na mnie", "nie patrz na mnie", "idź spać", "obudź się", "tryb AI", "tryb robota", "sprawdź się",
         "pokaż co umiesz", "stop", "nie", "tak", "fioletowy oddychaj", "spójrz w lewo do góry", "tak poproszę jutro pogodę w Hamburgu",
-        "jaka jest pogoda", "nie wiem co powiedzieć", "ukłoń się", "zbazuj się", "szybciej", "spokojniej", "machaj skrzydłami", "opuść ręce", "kolory emocji automat")
+        "jaka jest pogoda", "nie wiem co powiedzieć", "ukłoń się", "zbazuj się", "szybciej", "spokojniej", "machaj skrzydłami", "opuść ręce", "kolory emocji automat",
+        // v0.29: proste pytania (offline)
+        "która godzina", "która jest godzina", "jaki dzisiaj dzień", "jaka jest data", "jak się masz", "kim jesteś", "jak masz na imię", "co umiesz",
+        "opowiedz kawał", "powiedz dowcip", "jaka jest pogoda", "czy jest zimno", "ile masz baterii", "brawo", "jesteś super", "co robisz", "ile masz lat",
+        "kim jestem", "dzień dobry", "przypomnij mi jutro o godzinie ósmej", "pomoc", "pokaż co umiesz")
     val de = listOf("schau nach links", "rechts", "ein bisschen nach oben", "leuchte rot", "nicke und leuchte grün", "arme hoch", "winke", "tanz",
         "freu dich", "licht aus", "regenbogen", "schau mich an", "schlaf", "wach auf", "modus ki", "modus roboter", "selbsttest", "stopp", "nein",
-        "wie ist das wetter heute", "schüttel den kopf", "bleib so", "zurück", "dunkelblau")
+        "wie ist das wetter heute", "schüttel den kopf", "bleib so", "zurück", "dunkelblau",
+        "wie spät ist es", "welcher tag ist heute", "wie geht es dir", "wer bist du", "wie heißt du", "was kannst du", "erzähl einen witz", "super", "wer bin ich")
     VoiceCmd.testLang = "pl"
     for (t in pl) { val (a, p) = VoiceCmd.parse(t); println("PL %-42s pure=%-5s %s".format(t, p, a.joinToString { "${it.kind}(${it.a},${it.b},${it.c},${it.d})" })) }
     VoiceCmd.testLang = "de"

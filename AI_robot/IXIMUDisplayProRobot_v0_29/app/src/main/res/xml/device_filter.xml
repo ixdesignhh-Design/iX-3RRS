@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Oculus VR (0x2833): gogle Rift DK2 = 0x0021, DK1 = 0x0001 -->
+    <usb-device vendor-id="10291" product-id="33" />
+    <usb-device vendor-id="10291" product-id="1" />
+    <!-- FTDI FT232R (0x0403:0x6001) — GT2560 Rev A na robocie X -->
+    <usb-device vendor-id="1027" product-id="24577" />
+</resources>
