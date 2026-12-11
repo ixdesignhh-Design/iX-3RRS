@@ -1,7 +1,7 @@
 # iX-3RRS – Robot X
 
 **Robot biurkowy z ekspresyjną głową na równoległym mechanizmie 3-RRS, z telefonem jako „brzuchem” i mózgiem.**
-Patrzy, kiwa, przechyla głowę, chowa się do kopuły, świeci kolorami emocji, słucha komend „X, …”
+Patrzy, kiwa, przechyla głowę, chowa się do kopuły, świeci kolorami emocji, słucha komend „Robot, …”
 i odpowiada głosem, także bez internetu. Projekt i oprogramowanie: iX Design Hamburg („iX AI Software”).
 
 <p align="center">
@@ -35,8 +35,8 @@ i odpowiada głosem, także bez internetu. Projekt i oprogramowanie: iX Design H
 | **Czujniki w podstawie** | Stuknięcie (KY-031), światło (KY-018), kontaktron (KY-025) – opcjonalne |
 | **Telefon („brzuch”)** | Samsung Galaxy S23 Ultra, ładowanie bezprzewodowe, połączenie z płytą i goglami przez hub USB |
 | **Firmware** | C++ (Arduino, AVR) v0.17: kinematyka odwrotna 3-RRS, trajektorie 1 kHz, emocje, gesty, światło, bazowanie, wgrywanie z telefonu |
-| **Aplikacja** | Android, Kotlin v0.30: oczy i mimika, brzuch z reaktorem i widżetami, sterowanie ruchem, pamięć X (osoby, zakupy, zadania, przypomnienia) |
-| **Głos** | Offline: Vosk (PL / DE), słowo budzące „X”, rozpoznawanie mówiącego po głosie, ok. 60 komend + proste pytania; synteza mowy Androida z efektem robota (wysokość, tempo, brzęczenie, metal, 8-bit) |
+| **Aplikacja** | Android, Kotlin v0.31: oczy i mimika, brzuch z reaktorem i widżetami, sterowanie ruchem, pamięć X (osoby, zakupy, zadania, przypomnienia) |
+| **Głos** | Offline: Vosk (PL / DE), słowo budzące „Robot” (lub „X”), rozpoznawanie mówiącego po głosie, ok. 60 komend + proste pytania; synteza mowy Androida z efektem robota (wysokość, tempo, brzęczenie, metal, 8-bit) |
 | **AI (opcja)** | Xiaozhi albo Groq – rozmowa z narzędziami do ruchu, światła, pamięci i telefonu |
 | **Planowane** | ESP32-S3 (odległość HC-SR04, kierunek dźwięku z 2 mikrofonów, RFID, IR), kamera w głowie (ESP32-S3-CAM), talerz obrotu, ew. jazda |
 
@@ -76,7 +76,7 @@ Projekt jest w toku – kolejne zdjęcia będą dodawane na bieżąco.
 | Folder / plik | Zawartość |
 |---|---|
 | `index.html` | Interaktywny podgląd modelu 3D robota (three.js) |
-| `AI_robot/` | Oprogramowanie: aplikacja Android (`IXIMUDisplayProRobot_v0_30`), firmware GT2560 (`iX_Robot_Firmware_v0_17`), narzędzia testowe, dokumentacja – zacznij od [`AI_robot/START_SOFT.md`](AI_robot/START_SOFT.md) |
+| `AI_robot/` | Oprogramowanie: aplikacja Android (`IXIMUDisplayProRobot_v0_31`), firmware GT2560 (`iX_Robot_Firmware_v0_17`), narzędzia testowe, dokumentacja – zacznij od [`AI_robot/START_SOFT.md`](AI_robot/START_SOFT.md) |
 | `docs/img/` | Zdjęcia prototypu i wizualizacje |
 
 ## Właściciel i licencja
