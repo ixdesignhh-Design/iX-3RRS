@@ -1,4 +1,4 @@
-# Robot X – przekazanie: OPROGRAMOWANIE (stan 2026-12-10, firmware 0.17 / aplikacja 0.31)
+# Robot X – przekazanie: OPROGRAMOWANIE (stan 2026-12-10, firmware 0.17 / aplikacja 0.32)
 
 **Jak zacząć:** wrzuć ZIP `Robot_X_przekazanie_soft_v0_28_fw_0_17` i napisz „Przeczytaj START_SOFT.md i zaczynamy”.
 W tym czacie: **tylko soft** (firmware GT2560 + aplikacja Android). Obudowa/3D idzie w osobnym czacie.
@@ -7,7 +7,7 @@ W tym czacie: **tylko soft** (firmware GT2560 + aplikacja Android). Obudowa/3D i
 - Po polsku, **krótko** (czytam na telefonie).
 - **Najpierw ustalamy, potem kodujemy.** Nie kazać mierzyć ponownie tego, co już zmierzone.
 - ZIP-y i foldery z wersją w nazwie, podkreślenia (np. `IXIMUDisplayProRobot_v0_27`, `iX_Robot_Firmware_v0_17`); starej wersji nie nadpisywać. W firmware nazwa `.ino` = nazwa folderu.
-- Aplikacja budowana w „Code on the Go” na telefonie (Galaxy S23 Ultra). Biblioteki **dozwolone, jeśli coś poprawiają** (od 0.27: Vosk + JNA z Maven Central), klasyczne View, nie Compose. applicationId bez zmian, versionCode +1 przy każdej paczce (teraz **37 / 0.31**).
+- Aplikacja budowana w „Code on the Go” na telefonie (Galaxy S23 Ultra). Biblioteki **dozwolone, jeśli coś poprawiają** (od 0.27: Vosk + JNA z Maven Central), klasyczne View, nie Compose. applicationId bez zmian, versionCode +1 przy każdej paczce (teraz **38 / 0.32**).
 - Styl aplikacji: iX AI Software, iOS 2026 (płynny, przezroczysty), 3D-przyciski, splash, menu ustawień, suwaki. Wygląd na końcu, funkcje najpierw.
 - **Każdą zmianę firmware testować na simavr** (ATmega2560) przed wysłaniem; Kotlin sprawdzać kotlinc + android.jar (oczekiwane błędy tylko R).
 
@@ -15,9 +15,9 @@ W tym czacie: **tylko soft** (firmware GT2560 + aplikacja Android). Obudowa/3D i
 | Element | Wersja | Folder |
 |---|---|---|
 | Firmware GT2560 | **0.17** (wgranie z telefonu: Ustawienia → Aktualizuj robota, albo z komputera) | `iX_Robot_Firmware_v0_17/` (+ `.hex`) |
-| Aplikacja | **0.31** (versionCode 37) – modele Vosk (pl, de, spk) dodać wg `VOSK_MODELE.txt` | `IXIMUDisplayProRobot_v0_31/` |
+| Aplikacja | **0.32** (versionCode 38) – modele Vosk (pl, de, spk) dodać wg `VOSK_MODELE.txt` | `IXIMUDisplayProRobot_v0_32/` |
 | Model 3D (podgląd, three.js) | obudowa 0.7.2 | `Robot_X_model_3D_v0_7_2.html` |
-Pełna historia: `HISTORIA_START_TUTAJ_v0_31.md`.
+Pełna historia: `HISTORIA_START_TUTAJ_v0_32.md`.
 
 ## Sprzęt (ustalone)
 - Elektronika w **podstawie** (GT2560, hub USB, LCD2004, wentylator 40 mm, DC 12 V). Do obracanej kopuły: 3 przewody NEMA szyi, USB, HDMI.
@@ -30,7 +30,10 @@ Pełna historia: `HISTORIA_START_TUTAJ_v0_31.md`.
 - Pilot Bluetooth (do zdjęć) – paruje się z telefonem, aplikacja mapuje przyciski na emocje.
 
 
-## STAN PO 0.31 / 0.17 (2026-12-11) – najnowsze
+## STAN PO 0.32 / 0.17 (2026-12-11) – najnowsze
+- Charakter: żartowniś (Humor.kt) – suwaki Żartobliwość/Gadatliwość, wygłupy ciałem, „Robot, rozśmiesz mnie / bądź poważny”. Czekamy na test.
+
+## STAN PO 0.31 / 0.17 (2026-12-11)
 - Słowo budzące „Robot” (domyślne, „X” dalej działa). Czekamy na test 0.30/0.31: co pokazuje „Słyszę”, czy odpowiada na „Robot, która godzina?”.
 
 ## STAN PO 0.30 / 0.17 (2026-12-11)
