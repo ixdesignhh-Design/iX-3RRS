@@ -1,10 +1,12 @@
-# Robot X – przekazanie: OPROGRAMOWANIE (stan 2026-12-10, firmware 0.17 / aplikacja 0.32)
+# Robot X – przekazanie: OPROGRAMOWANIE (stan 2026-12-11, firmware 0.17 / aplikacja 0.32)
 
-**Jak zacząć:** wrzuć ZIP `Robot_X_przekazanie_soft_v0_28_fw_0_17` i napisz „Przeczytaj START_SOFT.md i zaczynamy”.
+**Jak zacząć:** wrzuć ZIP `Robot_X_przekazanie_soft_v0_32_fw_0_17` i napisz „Przeczytaj START_SOFT.md i zaczynamy”.
 W tym czacie: **tylko soft** (firmware GT2560 + aplikacja Android). Obudowa/3D idzie w osobnym czacie.
 
 ## Zasady współpracy
 - Po polsku, **krótko** (czytam na telefonie).
+- **Tylko darmowe modele AI / usługi** (bez płatnych planów). Repo: GitHub `ixdesignhh-Design/iX-3RRS`, soft w `AI_robot/`, gałąź `main`.
+- Licencja zastrzeżona: © iX Design Hamburg (`LICENSE`, `THIRD_PARTY_NOTICES.md` w repo).
 - **Najpierw ustalamy, potem kodujemy.** Nie kazać mierzyć ponownie tego, co już zmierzone.
 - ZIP-y i foldery z wersją w nazwie, podkreślenia (np. `IXIMUDisplayProRobot_v0_27`, `iX_Robot_Firmware_v0_17`); starej wersji nie nadpisywać. W firmware nazwa `.ino` = nazwa folderu.
 - Aplikacja budowana w „Code on the Go” na telefonie (Galaxy S23 Ultra). Biblioteki **dozwolone, jeśli coś poprawiają** (od 0.27: Vosk + JNA z Maven Central), klasyczne View, nie Compose. applicationId bez zmian, versionCode +1 przy każdej paczce (teraz **38 / 0.32**).
@@ -31,7 +33,29 @@ Pełna historia: `HISTORIA_START_TUTAJ_v0_32.md`.
 
 
 ## STAN PO 0.32 / 0.17 (2026-12-11) – najnowsze
-- Charakter: żartowniś (Humor.kt) – suwaki Żartobliwość/Gadatliwość, wygłupy ciałem, „Robot, rozśmiesz mnie / bądź poważny”. Czekamy na test.
+- Charakter: żartowniś (Humor.kt) – suwaki Żartobliwość/Gadatliwość, wygłupy ciałem, „Robot, rozśmiesz mnie / bądź poważny”. Na zrzucie karta działa.
+- **Test użytkownika:** tryb Robot „głupi” – trzeba mówić konkretnymi słowami (Vosk z gramatyką ~300 słów + reguły). Wyjaśnione: to lista komend, nie AI.
+- **Groq: błąd HTTP 429** (limit tokenów, model `openai/gpt-oss-120b`, darmowy klucz) **zanim użytkownik zadał pytanie**. Przyczyna (z kodu
+  GroqAi.ask): każde wysłanie = persona + ~50 narzędzi (AiTools.openAiList) + pamięć + historia ≈ 6–7 tys. tokenów, a darmowy limit gpt-oss-120b
+  ≈ 8 tys./min; przy wywołaniu narzędzia drugie wysłanie → 429. Mikrofon Google mógł też złapać szum/TV. Na zrzucie „Mózg robota” = Xiaozhi.
+- Użytkownik: **„Nie chcę żadnych płatnych modeli.”** (darmowy klucz Groq jest OK).
+
+### DO ZROBIENIA – propozycja 0.33 (nie zaczęta, czeka na „tak”)
+1. Groq oszczędnie: narzędzia wysyłane wg tematu zdania (ruch / światło / pamięć / muzyka / telefon / ekran) zamiast wszystkich ~50, krótsza
+   persona i historia (pilnować, by nie ciąć pary tool_calls ↔ tool), mniejsze max_tokens.
+2. Przy 429/413: automatycznie zapasowy darmowy model (np. `meta-llama/llama-4-scout-17b-16e-instruct`, `llama-3.1-8b-instant` – sprawdzić aktualne
+   darmowe limity na console.groq.com), czytelny komunikat głosem, w tym czasie działają zwykłe komendy.
+3. Dalej: lepsze słyszenie (Google SpeechRecognizer – już w trybie Groq; Vosk tylko do „Robot”), rozmowa bez ponownego „Robot”.
+4. Opcja offline (do ustalenia): mały darmowy model na telefonie (Gemma / Qwen ~1–2 GB, MediaPipe LLM / llama.cpp) gdy brak internetu.
+- Porównanie omówione: Groq (to NIE Grok xAI) lepszy od Xiaozhi do sterowania i po polsku; Xiaozhi wysyła głos na serwery w Chinach.
+
+### Pomysł: radar obecności (czeka na decyzję)
+- Użytkownik chce radar, który **wykryje 3 osoby i ich położenie** → **HLK-LD2450** (24 GHz, do 3 celów, X/Y w cm, ~6 m, ±60°, UART 256000).
+  Słabość: nieruchomą osobę może zgubić (ewentualnie + LD2410 do samej obecności).
+- Propozycja: montaż **na podstawie** (nieruchomo, przodem do pokoju), podłączenie **do wolnego UART GT2560** (wariant A, firmware + simavr) zamiast
+  ESP32-C6 przez BLE (wariant B). Użycie: głowa za najbliższą osobą, liczenie osób, powitania, Humor.tick tylko gdy ktoś jest, mapa na brzuchu.
+  Użytkownik jeszcze nie potwierdził montażu i wariantu.
+- Wi-Fi CSI (ESP32-C6, esp-csi) omówione – możliwe jako eksperyment, słabe dla nieruchomych osób.
 
 ## STAN PO 0.31 / 0.17 (2026-12-11)
 - Słowo budzące „Robot” (domyślne, „X” dalej działa). Czekamy na test 0.30/0.31: co pokazuje „Słyszę”, czy odpowiada na „Robot, która godzina?”.
