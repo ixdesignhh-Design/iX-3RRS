@@ -11,12 +11,15 @@ fun main() {
         "kim jestem", "dzień dobry", "przypomnij mi jutro o godzinie ósmej", "pomoc", "pokaż co umiesz",
         // v0.32: charakter
         "rozśmiesz mnie", "wygłupiaj się", "zrób coś śmiesznego", "opowiedz coś śmiesznego", "bądź poważny", "przestań się wygłupiać", "spoważniej",
-        "wyluzuj", "bądź zabawny", "możesz się wygłupiać", "jesteś głupi", "głupek", "przestań", "stop")
+        "wyluzuj", "bądź zabawny", "możesz się wygłupiać", "jesteś głupi", "głupek", "przestań", "stop",
+        // v0.34: odjazdy
+        "podaj mi najbliższe odjazdy z przystanku", "najbliższe odjazdy", "kiedy jedzie autobus", "kiedy odjeżdża pociąg", "jaki jest następny tramwaj", "odjazdy z przystanku")
     val de = listOf("schau nach links", "rechts", "ein bisschen nach oben", "leuchte rot", "nicke und leuchte grün", "arme hoch", "winke", "tanz",
         "freu dich", "licht aus", "regenbogen", "schau mich an", "schlaf", "wach auf", "modus ki", "modus roboter", "selbsttest", "stopp", "nein",
         "wie ist das wetter heute", "schüttel den kopf", "bleib so", "zurück", "dunkelblau",
         "wie spät ist es", "welcher tag ist heute", "wie geht es dir", "wer bist du", "wie heißt du", "was kannst du", "erzähl einen witz", "super", "wer bin ich",
-        "sei ernst", "sei locker", "bring mich zum lachen", "mach was lustiges", "du bist doof")
+        "sei ernst", "sei locker", "bring mich zum lachen", "mach was lustiges", "du bist doof",
+        "wann fährt der nächste bus", "nächste abfahrten", "abfahrten von der haltestelle")
     VoiceCmd.testLang = "pl"
     for (t in pl) { val (a, p) = VoiceCmd.parse(t); println("PL %-42s pure=%-5s %s".format(t, p, a.joinToString { "${it.kind}(${it.a},${it.b},${it.c},${it.d})" })) }
     VoiceCmd.testLang = "de"

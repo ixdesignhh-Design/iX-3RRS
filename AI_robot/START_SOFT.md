@@ -1,6 +1,6 @@
-# Robot X – przekazanie: OPROGRAMOWANIE (stan 2026-12-11, firmware 0.18 / aplikacja 0.34)
+# Robot X – przekazanie: OPROGRAMOWANIE (stan 2026-12-11, firmware 0.18 / aplikacja 0.35)
 
-**Jak zacząć:** wrzuć ZIP `Robot_X_przekazanie_soft_v0_34_fw_0_18` i napisz „Przeczytaj START_SOFT.md i zaczynamy”.
+**Jak zacząć:** wrzuć ZIP `Robot_X_przekazanie_soft_v0_35_fw_0_18` i napisz „Przeczytaj START_SOFT.md i zaczynamy”.
 W tym czacie: **tylko soft** (firmware GT2560 + aplikacja Android). Obudowa/3D idzie w osobnym czacie.
 
 ## Zasady współpracy
@@ -9,7 +9,7 @@ W tym czacie: **tylko soft** (firmware GT2560 + aplikacja Android). Obudowa/3D i
 - Licencja zastrzeżona: © iX Design Hamburg (`LICENSE`, `THIRD_PARTY_NOTICES.md` w repo).
 - **Najpierw ustalamy, potem kodujemy.** Nie kazać mierzyć ponownie tego, co już zmierzone.
 - ZIP-y i foldery z wersją w nazwie, podkreślenia (np. `IXIMUDisplayProRobot_v0_27`, `iX_Robot_Firmware_v0_17`); starej wersji nie nadpisywać. W firmware nazwa `.ino` = nazwa folderu.
-- Aplikacja budowana w „Code on the Go” na telefonie (Galaxy S23 Ultra). Biblioteki **dozwolone, jeśli coś poprawiają** (od 0.27: Vosk + JNA z Maven Central), klasyczne View, nie Compose. applicationId bez zmian, versionCode +1 przy każdej paczce (teraz **40 / 0.34**).
+- Aplikacja budowana w „Code on the Go” na telefonie (Galaxy S23 Ultra). Biblioteki **dozwolone, jeśli coś poprawiają** (od 0.27: Vosk + JNA z Maven Central), klasyczne View, nie Compose. applicationId bez zmian, versionCode +1 przy każdej paczce (teraz **41 / 0.35**).
 - Styl aplikacji: iX AI Software, iOS 2026 (płynny, przezroczysty), 3D-przyciski, splash, menu ustawień, suwaki. Wygląd na końcu, funkcje najpierw.
 - **Każdą zmianę firmware testować na simavr** (ATmega2560) przed wysłaniem; Kotlin sprawdzać kotlinc + android.jar (oczekiwane błędy tylko R).
 
@@ -17,7 +17,7 @@ W tym czacie: **tylko soft** (firmware GT2560 + aplikacja Android). Obudowa/3D i
 | Element | Wersja | Folder |
 |---|---|---|
 | Firmware GT2560 | **0.18** (wgranie z telefonu: Ustawienia → Aktualizuj robota, albo z komputera) | `iX_Robot_Firmware_v0_18/` (+ `.hex`) |
-| Aplikacja | **0.34** (versionCode 40) – modele Vosk (pl, de, spk) dodać wg `VOSK_MODELE.txt` | `IXIMUDisplayProRobot_v0_34/` |
+| Aplikacja | **0.35** (versionCode 41) – modele Vosk (pl, de, spk) dodać wg `VOSK_MODELE.txt` | `IXIMUDisplayProRobot_v0_35/` |
 | Model 3D (podgląd, three.js) | obudowa 0.7.2 | `Robot_X_model_3D_v0_7_2.html` |
 Pełna historia: `HISTORIA_START_TUTAJ_v0_32.md`.
 
@@ -33,7 +33,21 @@ Pełna historia: `HISTORIA_START_TUTAJ_v0_32.md`.
 
 
 
-## STAN PO 0.34 / 0.18 (2026-12-11) – najnowsze
+## STAN PO 0.35 / 0.18 (2026-12-11) – najnowsze
+Pogoda i odjazdy – użytkownik: „pogoda tylko ogólnie Hamburg, czasem działa; przystanku nie da się zmienić, Hauptbahnhof nie znajduje,
+w pobliżu nic; AI ma rozpoznawać »podaj najbliższe odjazdy z przystanku«”.
+- Przyczyny: (1) v6.db.transport.rest po wyłączeniu HAFAS przez DB często nie działa (503/timeout), a błędy były ukrywane;
+  (2) pogoda brała tylko ostatnią zapamiętaną lokalizację albo Hamburg; (3) napis stanu nie odświeżał się.
+- Aplikacja 0.35 (firmware bez zmian 0.18): `Transit.kt` – zapas **Transitous (MOTIS, api.transitous.org)** do szukania, odjazdów
+  i „w pobliżu” (id `tx:`), po awarii DB 10 min od razu Transitous, czytelne błędy i źródło danych na tablicy.
+  `Sky.kt` – świeża lokalizacja telefonu (do 8 s), przycisk „Miejsce…” (stałe miasto, geokodowanie Open-Meteo), obiekt `Net`
+  (błędy: brak internetu / serwis nie odpowiada / HTTP n). Głos: „odjazdy / autobus / przystanek / tramwaj / pociąg / metro”
+  (PL) i „Abfahrt / Haltestelle / Bus / Zug / Bahn” (DE) → `depart` (mówi najbliższe odjazdy); AI (Groq/Xiaozhi) `show_departures`
+  także z nazwą przystanku. kotlinc: 0 błędów; test z atrapą API (`tools/TransitTest.kt`) OK; prawdziwe API nie sprawdzone
+  (sieć w czacie zablokowana).
+- Do testu u użytkownika: „W pobliżu”, wyszukanie „Hauptbahnhof”, „Miejsce…” dla pogody, głosem „Robot, odjazdy”.
+
+## STAN PO 0.34 / 0.18 (2026-12-11)
 Płetwy – użytkownik: „nie idzie ich wyregulować ani sterować, środek tylko kawałek; musi być pełny zakres i pełna regulacja”.
 - Przyczyny: (1) „Życie” 25×/s nadpisywało ręczne FLAP – płetwy od razu wracały; (2) środek tylko ±30°;
   (3) płetwy z aplikacji/głosu wymagały bazowania szyi; (4) impuls serwa 544–2400 us – bez końców zakresu.
@@ -63,7 +77,7 @@ Poprawki błędów (bez nowych funkcji), versionCode 39:
   ≈ 8 tys./min; przy wywołaniu narzędzia drugie wysłanie → 429. Mikrofon Google mógł też złapać szum/TV. Na zrzucie „Mózg robota” = Xiaozhi.
 - Użytkownik: **„Nie chcę żadnych płatnych modeli.”** (darmowy klucz Groq jest OK).
 
-### DO ZROBIENIA – propozycja 0.35 (dawniej „0.33”; nie zaczęta, czeka na „tak”)
+### DO ZROBIENIA – propozycja 0.36 (dawniej „0.33/0.35”; nie zaczęta, czeka na „tak”)
 1. Groq oszczędnie: narzędzia wysyłane wg tematu zdania (ruch / światło / pamięć / muzyka / telefon / ekran) zamiast wszystkich ~50, krótsza
    persona i historia (pilnować, by nie ciąć pary tool_calls ↔ tool), mniejsze max_tokens.
 2. Przy 429/413: automatycznie zapasowy darmowy model (np. `meta-llama/llama-4-scout-17b-16e-instruct`, `llama-3.1-8b-instant` – sprawdzić aktualne
