@@ -1,6 +1,6 @@
-# Robot X – przekazanie: OPROGRAMOWANIE (stan 2026-12-11, firmware 0.17 / aplikacja 0.32)
+# Robot X – przekazanie: OPROGRAMOWANIE (stan 2026-12-11, firmware 0.18 / aplikacja 0.34)
 
-**Jak zacząć:** wrzuć ZIP `Robot_X_przekazanie_soft_v0_32_fw_0_17` i napisz „Przeczytaj START_SOFT.md i zaczynamy”.
+**Jak zacząć:** wrzuć ZIP `Robot_X_przekazanie_soft_v0_34_fw_0_18` i napisz „Przeczytaj START_SOFT.md i zaczynamy”.
 W tym czacie: **tylko soft** (firmware GT2560 + aplikacja Android). Obudowa/3D idzie w osobnym czacie.
 
 ## Zasady współpracy
@@ -9,15 +9,15 @@ W tym czacie: **tylko soft** (firmware GT2560 + aplikacja Android). Obudowa/3D i
 - Licencja zastrzeżona: © iX Design Hamburg (`LICENSE`, `THIRD_PARTY_NOTICES.md` w repo).
 - **Najpierw ustalamy, potem kodujemy.** Nie kazać mierzyć ponownie tego, co już zmierzone.
 - ZIP-y i foldery z wersją w nazwie, podkreślenia (np. `IXIMUDisplayProRobot_v0_27`, `iX_Robot_Firmware_v0_17`); starej wersji nie nadpisywać. W firmware nazwa `.ino` = nazwa folderu.
-- Aplikacja budowana w „Code on the Go” na telefonie (Galaxy S23 Ultra). Biblioteki **dozwolone, jeśli coś poprawiają** (od 0.27: Vosk + JNA z Maven Central), klasyczne View, nie Compose. applicationId bez zmian, versionCode +1 przy każdej paczce (teraz **38 / 0.32**).
+- Aplikacja budowana w „Code on the Go” na telefonie (Galaxy S23 Ultra). Biblioteki **dozwolone, jeśli coś poprawiają** (od 0.27: Vosk + JNA z Maven Central), klasyczne View, nie Compose. applicationId bez zmian, versionCode +1 przy każdej paczce (teraz **40 / 0.34**).
 - Styl aplikacji: iX AI Software, iOS 2026 (płynny, przezroczysty), 3D-przyciski, splash, menu ustawień, suwaki. Wygląd na końcu, funkcje najpierw.
 - **Każdą zmianę firmware testować na simavr** (ATmega2560) przed wysłaniem; Kotlin sprawdzać kotlinc + android.jar (oczekiwane błędy tylko R).
 
 ## Aktualne wersje (w tym ZIP-ie)
 | Element | Wersja | Folder |
 |---|---|---|
-| Firmware GT2560 | **0.17** (wgranie z telefonu: Ustawienia → Aktualizuj robota, albo z komputera) | `iX_Robot_Firmware_v0_17/` (+ `.hex`) |
-| Aplikacja | **0.32** (versionCode 38) – modele Vosk (pl, de, spk) dodać wg `VOSK_MODELE.txt` | `IXIMUDisplayProRobot_v0_32/` |
+| Firmware GT2560 | **0.18** (wgranie z telefonu: Ustawienia → Aktualizuj robota, albo z komputera) | `iX_Robot_Firmware_v0_18/` (+ `.hex`) |
+| Aplikacja | **0.34** (versionCode 40) – modele Vosk (pl, de, spk) dodać wg `VOSK_MODELE.txt` | `IXIMUDisplayProRobot_v0_34/` |
 | Model 3D (podgląd, three.js) | obudowa 0.7.2 | `Robot_X_model_3D_v0_7_2.html` |
 Pełna historia: `HISTORIA_START_TUTAJ_v0_32.md`.
 
@@ -32,7 +32,30 @@ Pełna historia: `HISTORIA_START_TUTAJ_v0_32.md`.
 - Pilot Bluetooth (do zdjęć) – paruje się z telefonem, aplikacja mapuje przyciski na emocje.
 
 
-## STAN PO 0.32 / 0.17 (2026-12-11) – najnowsze
+
+## STAN PO 0.34 / 0.18 (2026-12-11) – najnowsze
+Płetwy – użytkownik: „nie idzie ich wyregulować ani sterować, środek tylko kawałek; musi być pełny zakres i pełna regulacja”.
+- Przyczyny: (1) „Życie” 25×/s nadpisywało ręczne FLAP – płetwy od razu wracały; (2) środek tylko ±30°;
+  (3) płetwy z aplikacji/głosu wymagały bazowania szyi; (4) impuls serwa 544–2400 us – bez końców zakresu.
+- Firmware 0.18: krańce `FEND` (zamknięta/otwarta, każda płetwa, 0–180°), FLAP trzyma się, FLAP FREE, działa bez bazowania,
+  impuls 500–2500 us, LCD: 4 pozycje krańców. Migracja z 0.17 bez skoku. simavr OK, stare testy bez zmian.
+- Aplikacja 0.34: w karcie płetw 4 suwaki krańców (płetwa jedzie do ustawianego miejsca), 2 suwaki sterowania (% otwarcia),
+  Zamknij/Otwórz/Machnij/„Oddaj Życiu”; firmware 0.18 w assets. kotlinc z zasobami: 0 błędów.
+- Do testu u użytkownika: wgrać robota (Ustawienia → Aktualizuj robota), ustawić krańce, sprawdzić machanie głosem.
+
+## STAN PO 0.33 / 0.17 (2026-12-11)
+Poprawki błędów (bez nowych funkcji), versionCode 39:
+- **Zakładki nie podświetlały się** (wszystkie GlassSegmented: Sterowanie/Emocje/Kalibracja/Ustawienia, Robot/AI, mózg, pamięć, obrót…):
+  `select()` wołane przed pomiarem animowało wskaźnik do 0 i po 360 ms nadpisywało pozycję → zawsze 1. zakładka. Naprawione w `Glass.kt`.
+  `chipGrid` w siatkach wyboru od razu podświetla kliknięty element (np. kolor tęczówki nie przebudowywał strony).
+- **Dwa głosy naraz:** w trakcie rozmowy AI ucho Vosk też wykonywało i *mówiło* odpowiedź offline (Xiaozhi/Groq odpowiadały równolegle).
+  Teraz: podczas rozmowy AI Vosk milczy (komendy robi AI przez onAiText), w Xiaozhi szybkie komendy bez własnej mowy, Tts czeka aż Xiaozhi skończy,
+  odpowiedź Groq z przerwanej rozmowy / po zmianie mózgu nie jest wypowiadana, stare połączenie Xiaozhi nie zamyka nowego,
+  Tts obsługuje `onStop` (wcześniej po „stop” ucho zostawało głuche: „pominięte – robot mówi”), Vosk oddaje mikrofon na całą rozmowę Groq.
+- Nagłówek aplikacji pokazywał „v0.12” – poprawione na v0.33.
+- Sprawdzone kotlinc 1.9.24 + android-all 14 + zasoby (R): **0 błędów**.
+
+## STAN PO 0.32 / 0.17 (2026-12-11)
 - Charakter: żartowniś (Humor.kt) – suwaki Żartobliwość/Gadatliwość, wygłupy ciałem, „Robot, rozśmiesz mnie / bądź poważny”. Na zrzucie karta działa.
 - **Test użytkownika:** tryb Robot „głupi” – trzeba mówić konkretnymi słowami (Vosk z gramatyką ~300 słów + reguły). Wyjaśnione: to lista komend, nie AI.
 - **Groq: błąd HTTP 429** (limit tokenów, model `openai/gpt-oss-120b`, darmowy klucz) **zanim użytkownik zadał pytanie**. Przyczyna (z kodu
@@ -40,7 +63,7 @@ Pełna historia: `HISTORIA_START_TUTAJ_v0_32.md`.
   ≈ 8 tys./min; przy wywołaniu narzędzia drugie wysłanie → 429. Mikrofon Google mógł też złapać szum/TV. Na zrzucie „Mózg robota” = Xiaozhi.
 - Użytkownik: **„Nie chcę żadnych płatnych modeli.”** (darmowy klucz Groq jest OK).
 
-### DO ZROBIENIA – propozycja 0.33 (nie zaczęta, czeka na „tak”)
+### DO ZROBIENIA – propozycja 0.35 (dawniej „0.33”; nie zaczęta, czeka na „tak”)
 1. Groq oszczędnie: narzędzia wysyłane wg tematu zdania (ruch / światło / pamięć / muzyka / telefon / ekran) zamiast wszystkich ~50, krótsza
    persona i historia (pilnować, by nie ciąć pary tool_calls ↔ tool), mniejsze max_tokens.
 2. Przy 429/413: automatycznie zapasowy darmowy model (np. `meta-llama/llama-4-scout-17b-16e-instruct`, `llama-3.1-8b-instant` – sprawdzić aktualne
