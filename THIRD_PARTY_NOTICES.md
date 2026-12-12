@@ -10,6 +10,8 @@ Każdy z nich podlega własnej licencji; licencja `LICENSE` ich nie obejmuje.
 | **Vosk Android** 0.3.47 (pobierany z Maven Central przy budowaniu) | aplikacja Android | Apache License 2.0 – © Alpha Cephei Inc. |
 | **JNA** 5.13.0 (pobierany z Maven Central przy budowaniu) | aplikacja Android | Apache License 2.0 / LGPL 2.1 (do wyboru) |
 | **Modele mowy Vosk** (pl, de, spk) – dodawane ręcznie, nie są w repozytorium | `assets/vosk/` | Apache License 2.0 – © Alpha Cephei Inc. |
+| **Google MediaPipe Tasks Vision** 0.10.26 (pobierany z repozytorium Google przy budowaniu) | aplikacja Android (wzrok robota, od 0.36) | Apache License 2.0 – © Google LLC |
+| **Modele MediaPipe** (blaze_face_short_range, pose_landmarker_lite, gesture_recognizer, efficientdet_lite0) | `assets/vision/` | Apache License 2.0 – © Google LLC |
 | **Adafruit NeoPixel** (biblioteka Arduino, przy kompilacji firmware) | `AI_robot/iX_Robot_Firmware_v0_17` | LGPL 3.0 – © Adafruit Industries |
 | **ArduinoCore-avr** (rdzeń Arduino, przy kompilacji firmware) | `AI_robot/iX_Robot_Firmware_v0_17` | LGPL 2.1 – © Arduino |
 | **Open-Meteo** (dane pogodowe, usługa sieciowa) | aplikacja Android | CC BY 4.0 (dane) |

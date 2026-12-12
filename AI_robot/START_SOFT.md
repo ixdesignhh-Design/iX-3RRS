@@ -1,6 +1,6 @@
-# Robot X – przekazanie: OPROGRAMOWANIE (stan 2026-12-11, firmware 0.18 / aplikacja 0.35)
+# Robot X – przekazanie: OPROGRAMOWANIE (stan 2026-12-11, firmware 0.18 / aplikacja 0.36)
 
-**Jak zacząć:** wrzuć ZIP `Robot_X_przekazanie_soft_v0_35_fw_0_18` i napisz „Przeczytaj START_SOFT.md i zaczynamy”.
+**Jak zacząć:** wrzuć ZIP `Robot_X_przekazanie_soft_v0_36_fw_0_18` i napisz „Przeczytaj START_SOFT.md i zaczynamy”.
 W tym czacie: **tylko soft** (firmware GT2560 + aplikacja Android). Obudowa/3D idzie w osobnym czacie.
 
 ## Zasady współpracy
@@ -9,7 +9,7 @@ W tym czacie: **tylko soft** (firmware GT2560 + aplikacja Android). Obudowa/3D i
 - Licencja zastrzeżona: © iX Design Hamburg (`LICENSE`, `THIRD_PARTY_NOTICES.md` w repo).
 - **Najpierw ustalamy, potem kodujemy.** Nie kazać mierzyć ponownie tego, co już zmierzone.
 - ZIP-y i foldery z wersją w nazwie, podkreślenia (np. `IXIMUDisplayProRobot_v0_27`, `iX_Robot_Firmware_v0_17`); starej wersji nie nadpisywać. W firmware nazwa `.ino` = nazwa folderu.
-- Aplikacja budowana w „Code on the Go” na telefonie (Galaxy S23 Ultra). Biblioteki **dozwolone, jeśli coś poprawiają** (od 0.27: Vosk + JNA z Maven Central), klasyczne View, nie Compose. applicationId bez zmian, versionCode +1 przy każdej paczce (teraz **41 / 0.35**).
+- Aplikacja budowana w „Code on the Go” na telefonie (Galaxy S23 Ultra). Biblioteki **dozwolone, jeśli coś poprawiają** (od 0.27: Vosk + JNA z Maven Central), klasyczne View, nie Compose. applicationId bez zmian, versionCode +1 przy każdej paczce (teraz **42 / 0.36**).
 - Styl aplikacji: iX AI Software, iOS 2026 (płynny, przezroczysty), 3D-przyciski, splash, menu ustawień, suwaki. Wygląd na końcu, funkcje najpierw.
 - **Każdą zmianę firmware testować na simavr** (ATmega2560) przed wysłaniem; Kotlin sprawdzać kotlinc + android.jar (oczekiwane błędy tylko R).
 
@@ -17,7 +17,7 @@ W tym czacie: **tylko soft** (firmware GT2560 + aplikacja Android). Obudowa/3D i
 | Element | Wersja | Folder |
 |---|---|---|
 | Firmware GT2560 | **0.18** (wgranie z telefonu: Ustawienia → Aktualizuj robota, albo z komputera) | `iX_Robot_Firmware_v0_18/` (+ `.hex`) |
-| Aplikacja | **0.35** (versionCode 41) – modele Vosk (pl, de, spk) dodać wg `VOSK_MODELE.txt` | `IXIMUDisplayProRobot_v0_35/` |
+| Aplikacja | **0.36** (versionCode 42) – modele Vosk (pl, de, spk) dodać wg `VOSK_MODELE.txt` | `IXIMUDisplayProRobot_v0_36/` |
 | Model 3D (podgląd, three.js) | obudowa 0.7.2 | `Robot_X_model_3D_v0_7_2.html` |
 Pełna historia: `HISTORIA_START_TUTAJ_v0_32.md`.
 
@@ -33,7 +33,27 @@ Pełna historia: `HISTORIA_START_TUTAJ_v0_32.md`.
 
 
 
-## STAN PO 0.35 / 0.18 (2026-12-11) – najnowsze
+## STAN PO 0.36 / 0.18 (2026-12-12) – najnowsze
+Ustalone z użytkownikiem: najpierw robot „jak żywy” i wszystkie funkcje, wygląd (płynne szkło) później. Kategorii menu NIE zmniejszać.
+- **Emocje:** błąd znaku powiek (2D `EyesView.drawLids` i `face3d.agsl lidTop`) – złość wyglądała jak smutek i odwrotnie. Poprawione;
+  w stylu Cyber brwi przy złości/smutku. Brwi, skórki, usta, mapowanie emocji ciała – sprawdzone, były dobre.
+- **Myśliwiec** (imuMode 3, domyślny – jednorazowa migracja `jet36`): cały obraz oczu stoi w świecie (HUD): przesuw za obrotem/kiwaniem,
+  trzymanie horyzontu, przechył w zakręcie, zbliżenie, przeciążenie, smuga, przewidywanie ruchu (ms), martwa strefa, powrót do środka,
+  presety Ostro/Płynnie/Szalenie; opcjonalnie żywe źrenice. Ustawienia `jet*` osobno dla każdego rodzaju oczu.
+- **Menu:** wstążka wszystkich kategorii nad kartami (przewijana, bieżąca podświetlona). Nowa kategoria **Wzrok robota** (14).
+- **Brzuch:** klawisz BLOKADA → **WZROK** (skaner na brzuchu i na DK2, robot mówi co widzi). Blokada zostaje w menu; awaryjnie
+  odblokowanie: przytrzymaj brzuch 3 s albo „Odblokuj” w menu (wcześniej po zablokowaniu nie dało się odblokować).
+- **Wzrok (MediaPipe 0.10.26, offline, modele w `assets/vision` ~19 MB):** twarze, ciało 33 pkt, dłonie + gesty (kciuk, V, dłoń, ❤…),
+  przedmioty 80 rodzajów (nazwy PL). Cel spojrzenia → `RobotBus.faceX/Y` (oczy + szyja GAZE). Przeliczenie aparat (brzuch) → oczy
+  (suwak „Oczy wyżej niż aparat”, odległość z wielkości twarzy/barków). „Patrz na to / śledź to” (przedmiot w dłoni albo najbliżej
+  środka), „przestań patrzeć”. Ręka szybko się zbliża / twarz za blisko → mina zdziwienia + `STARTLE` (cofnięcie). Podgląd jak ze
+  skanera (krawędzie w kolorze robota, linia skanu, szkielety, ramki z nazwami, celownik) – menu, brzuch, DK2 (źródło 11 „Wzrok”).
+  Głos PL/DE: „co widzisz / co to jest / co trzymam”, „patrz na to”, „przestań patrzeć”; AI: `self.camera.look`, `self.camera.track`.
+  Stary FaceDetector zostaje dla Face ID (nauka/skan) i jako zapas.
+- Sprawdzone: kotlinc z MediaPipe 0 błędów; test parsera – stare zdania bez zmian, nowe poprawnie. NIE sprawdzone: działanie na
+  telefonie (brak Android SDK w czacie) – szybkość wzroku, kierunki Myśliwca (w razie czego „Odwróć kierunek”).
+
+## STAN PO 0.35 / 0.18 (2026-12-11)
 Pogoda i odjazdy – użytkownik: „pogoda tylko ogólnie Hamburg, czasem działa; przystanku nie da się zmienić, Hauptbahnhof nie znajduje,
 w pobliżu nic; AI ma rozpoznawać »podaj najbliższe odjazdy z przystanku«”.
 - Przyczyny: (1) v6.db.transport.rest po wyłączeniu HAFAS przez DB często nie działa (503/timeout), a błędy były ukrywane;
@@ -77,7 +97,7 @@ Poprawki błędów (bez nowych funkcji), versionCode 39:
   ≈ 8 tys./min; przy wywołaniu narzędzia drugie wysłanie → 429. Mikrofon Google mógł też złapać szum/TV. Na zrzucie „Mózg robota” = Xiaozhi.
 - Użytkownik: **„Nie chcę żadnych płatnych modeli.”** (darmowy klucz Groq jest OK).
 
-### DO ZROBIENIA – propozycja 0.36 (dawniej „0.33/0.35”; nie zaczęta, czeka na „tak”)
+### DO ZROBIENIA – później: płynne szkło (AGSL, przelewanie przy przechyle), YouTube na DK2 (klucz YouTube Data API), Groq oszczędnie (dawniej „0.33/0.35”; nie zaczęta, czeka na „tak”)
 1. Groq oszczędnie: narzędzia wysyłane wg tematu zdania (ruch / światło / pamięć / muzyka / telefon / ekran) zamiast wszystkich ~50, krótsza
    persona i historia (pilnować, by nie ciąć pary tool_calls ↔ tool), mniejsze max_tokens.
 2. Przy 429/413: automatycznie zapasowy darmowy model (np. `meta-llama/llama-4-scout-17b-16e-instruct`, `llama-3.1-8b-instant` – sprawdzić aktualne

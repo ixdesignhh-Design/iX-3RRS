@@ -13,13 +13,17 @@ fun main() {
         "rozśmiesz mnie", "wygłupiaj się", "zrób coś śmiesznego", "opowiedz coś śmiesznego", "bądź poważny", "przestań się wygłupiać", "spoważniej",
         "wyluzuj", "bądź zabawny", "możesz się wygłupiać", "jesteś głupi", "głupek", "przestań", "stop",
         // v0.34: odjazdy
-        "podaj mi najbliższe odjazdy z przystanku", "najbliższe odjazdy", "kiedy jedzie autobus", "kiedy odjeżdża pociąg", "jaki jest następny tramwaj", "odjazdy z przystanku")
+        "podaj mi najbliższe odjazdy z przystanku", "najbliższe odjazdy", "kiedy jedzie autobus", "kiedy odjeżdża pociąg", "jaki jest następny tramwaj", "odjazdy z przystanku",
+        // v0.36: wzrok
+        "co widzisz", "co to jest", "co trzymam w ręku", "co ci pokazuję", "pokaż co widzisz", "pokaż skaner", "czy mnie widzisz",
+        "patrz na to", "śledź to", "obserwuj ten przedmiot", "przestań patrzeć", "puść cel", "zostaw to", "przestań śledzić")
     val de = listOf("schau nach links", "rechts", "ein bisschen nach oben", "leuchte rot", "nicke und leuchte grün", "arme hoch", "winke", "tanz",
         "freu dich", "licht aus", "regenbogen", "schau mich an", "schlaf", "wach auf", "modus ki", "modus roboter", "selbsttest", "stopp", "nein",
         "wie ist das wetter heute", "schüttel den kopf", "bleib so", "zurück", "dunkelblau",
         "wie spät ist es", "welcher tag ist heute", "wie geht es dir", "wer bist du", "wie heißt du", "was kannst du", "erzähl einen witz", "super", "wer bin ich",
         "sei ernst", "sei locker", "bring mich zum lachen", "mach was lustiges", "du bist doof",
-        "wann fährt der nächste bus", "nächste abfahrten", "abfahrten von der haltestelle")
+        "wann fährt der nächste bus", "nächste abfahrten", "abfahrten von der haltestelle",
+        "was siehst du", "siehst du mich", "was halte ich", "verfolge das", "schau dir das an", "hör auf zu schauen")
     VoiceCmd.testLang = "pl"
     for (t in pl) { val (a, p) = VoiceCmd.parse(t); println("PL %-42s pure=%-5s %s".format(t, p, a.joinToString { "${it.kind}(${it.a},${it.b},${it.c},${it.d})" })) }
     VoiceCmd.testLang = "de"
