@@ -17,7 +17,7 @@ W tym czacie: **tylko soft** (firmware GT2560 + aplikacja Android). Obudowa/3D i
 | Element | Wersja | Folder |
 |---|---|---|
 | Firmware GT2560 | **0.18** (wgranie z telefonu: Ustawienia → Aktualizuj robota, albo z komputera) | `iX_Robot_Firmware_v0_18/` (+ `.hex`) |
-| Aplikacja | **0.36** (versionCode 42) – modele Vosk (pl, de, spk) dodać wg `VOSK_MODELE.txt` | `IXIMUDisplayProRobot_v0_36/` |
+| Aplikacja | **0.37** (versionCode 43) – modele Vosk (pl, de, spk) dodać wg `VOSK_MODELE.txt` | `IXIMUDisplayProRobot_v0_37/` |
 | Model 3D (podgląd, three.js) | obudowa 0.7.2 | `Robot_X_model_3D_v0_7_2.html` |
 Pełna historia: `HISTORIA_START_TUTAJ_v0_32.md`.
 
@@ -33,7 +33,28 @@ Pełna historia: `HISTORIA_START_TUTAJ_v0_32.md`.
 
 
 
-## STAN PO 0.36 / 0.18 (2026-12-12) – najnowsze
+## STAN PO 0.37 / 0.18 (2026-12-12) – najnowsze
+Użytkownik: „z telefonem działa gorzej niż bez; łeb cały czas spada w dół; śledzenie nie działa we wszystkich oczach; menu – trzeba
+skakać po kategoriach; po zamknięciu aplikacji coś świszczy w tle; AI gada w kółko to samo”. Firmware bez zmian (0.18).
+- **Głowa w dół** – 0.36 mnożyło Y twarzy przez „Siłę śledzenia” 250% + paralaksa ze złym polem widzenia → GAZE y = 100 (15° kiwu
+  w dół + dz −8) prawie zawsze. Teraz `Vision.aim()`: prawdziwe kąty (pole widzenia dłuższego/krótszego boku, odległość z twarzy,
+  „Oczy wyżej niż aparat” domyślnie 10 cm – nowy klucz `headCm2`), osobno oczy (`faceX/Y`, siła 250% = naturalnie) i głowa
+  (`RobotBus.headX/headY`, bez mnożnika, martwa strefa 2°, y w dół max 0.5). Stary FaceDetector też idzie przez `aimLegacy`.
+  Auto-poziomowanie (`RobotLevel`) nie działa, gdy głowa śledzi (`RobotLife.gazeBusy()`) – wcześniej brało wychylenie za krzywiznę.
+- **Z telefonem „martwy”** – GAZE szło non-stop i wyłączało rozglądanie się firmware. Teraz GAZE tylko przy zmianie / co 0,6 s, a gdy cel
+  stoi > 8 s – 5 s przerwy, robot sam się rozgląda (gdy włączone „Własne zachowania” i nie ma „patrz na to”).
+- **Śledzenie we wszystkich oczach** – `gaze`, `faceMirror`, `faceGain`, `imu*`, `jet*` są teraz wspólne (nie per styl); per styl tylko
+  wygląd (`EYE_KEYS`). Migracja `gaze37`: gaze = Kamera, imuMode Wył./Żywe → Myśliwiec, faceGain > 300 → 250.
+- **AI powtarza się** – mikrofon włączał się, zanim telefon dograł odpowiedź → robot słyszał sam siebie. Xiaozhi: po `tts stop` czeka na
+  wybrzmienie (`VoicePlayer.drain`) + 0,6 s (unieważniane nową wypowiedzią). Groq: dogranie + 0,7 s, odrzuca zdanie podobne w 70% do
+  ostatniej odpowiedzi.
+- **Świszczy w tle** – usługa DK2 żyła dalej (piknięcia, AI, mikrofon). `AppQuit.quit()`: zamknięcie z listy ostatnich (przełącznik
+  `quitOnSwipe`, domyślnie wł.), przycisk w powiadomieniu „Zamknij wszystko” i w menu.
+- **Menu:** nowa kategoria **Najważniejsze** (15, pierwsza): tryb IMU, presety Myśliwca, śledzenie oczami/głową, odwrócenia, siła,
+  Wzrok, cofanie, emocje, zachowania, piknięcia, „Wyłącz wszystko”.
+- Sprawdzone: kotlinc z MediaPipe 0 błędów (VoiceCmd bez zmian – parser jak w 0.36). NIE sprawdzone na telefonie.
+
+## STAN PO 0.36 / 0.18 (2026-12-12)
 Ustalone z użytkownikiem: najpierw robot „jak żywy” i wszystkie funkcje, wygląd (płynne szkło) później. Kategorii menu NIE zmniejszać.
 - **Emocje:** błąd znaku powiek (2D `EyesView.drawLids` i `face3d.agsl lidTop`) – złość wyglądała jak smutek i odwrotnie. Poprawione;
   w stylu Cyber brwi przy złości/smutku. Brwi, skórki, usta, mapowanie emocji ciała – sprawdzone, były dobre.
