@@ -17,7 +17,7 @@ W tym czacie: **tylko soft** (firmware GT2560 + aplikacja Android). Obudowa/3D i
 | Element | Wersja | Folder |
 |---|---|---|
 | Firmware GT2560 | **0.18** (wgranie z telefonu: Ustawienia → Aktualizuj robota, albo z komputera) | `iX_Robot_Firmware_v0_18/` (+ `.hex`) |
-| Aplikacja | **0.38** (versionCode 44) – modele Vosk (pl, de, spk) dodać wg `VOSK_MODELE.txt` | `IXIMUDisplayProRobot_v0_38/` |
+| Aplikacja | **0.39** (versionCode 45) – modele Vosk (pl, de, spk) dodać wg `VOSK_MODELE.txt` | `IXIMUDisplayProRobot_v0_39/` |
 | Model 3D (podgląd, three.js) | obudowa 0.7.2 | `Robot_X_model_3D_v0_7_2.html` |
 Pełna historia: `HISTORIA_START_TUTAJ_v0_32.md`.
 
@@ -33,7 +33,18 @@ Pełna historia: `HISTORIA_START_TUTAJ_v0_32.md`.
 
 
 
-## STAN PO 0.38 / 0.18 (2026-12-12) – najnowsze
+## STAN PO 0.39 / 0.18 (2026-12-12) – najnowsze
+Użytkownik: „na początku fajnie śledził, po chwili przestał i łeb znowu spada w dół; wyłączone usta i tak są”.
+- **Głowa opada po chwili** – auto-poziomowanie (`RobotLevel`, domyślnie włączone: po każdym ruchu/geście i co 30 s) wysyła `LVL`,
+  a firmware (`motionLevelFix`) przestawia licznik kroków NA STAŁE. Każdy niedokładny pomiar (Życie, spojrzenia, wychylenie do
+  człowieka) dokładał się → po kilku minutach głowa w dół. 0.39: migracja `lvl39` wyłącza rxLvlAuto/rxLvlIdle/rxLvlAfterEmo;
+  korekta max ±2° na raz i ±4° łącznie od bazowania. W Najważniejsze: przełącznik auto-poziomowania i „Wyprostuj głowę (bazowanie)”
+  (HOME – kasuje zebrany błąd).
+- **Usta** – rysowały się przy każdej mowie mimo wyłączenia (2D: ST_SPEAK, 3D: `mouthOn = mouthDk2 || speaking`, skórka HUD zawsze),
+  a `mouthDk2` było osobne dla każdego stylu. Teraz wspólne i wyłączone = nigdy. Wyjątek: skórka „zdjęcie twarzy” – usta są częścią obrazu.
+- kotlinc 0 błędów. NIE sprawdzone na robocie.
+
+## STAN PO 0.38 / 0.18 (2026-12-12)
 Użytkownik: „wcześniej głowa cały czas patrzyła na mnie, teraz patrzy w jedno miejsce, ruszam się – on dalej tam”.
 - Przyczyny w 0.37: (1) „odpoczynek” – gdy cel przesunął się < 3°, po 8 s robot na 5 s przestawał śledzić (i od pierwszej klatki,
   bo licznik startował od 0); (2) wychylenie głowy i oczu ok. 2× słabsze niż do 0.36; (3) martwa strefa 2° + wolne wygładzanie;
