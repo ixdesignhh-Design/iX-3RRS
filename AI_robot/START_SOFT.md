@@ -17,7 +17,7 @@ W tym czacie: **tylko soft** (firmware GT2560 + aplikacja Android). Obudowa/3D i
 | Element | Wersja | Folder |
 |---|---|---|
 | Firmware GT2560 | **0.18** (wgranie z telefonu: Ustawienia → Aktualizuj robota, albo z komputera) | `iX_Robot_Firmware_v0_18/` (+ `.hex`) |
-| Aplikacja | **0.37** (versionCode 43) – modele Vosk (pl, de, spk) dodać wg `VOSK_MODELE.txt` | `IXIMUDisplayProRobot_v0_37/` |
+| Aplikacja | **0.38** (versionCode 44) – modele Vosk (pl, de, spk) dodać wg `VOSK_MODELE.txt` | `IXIMUDisplayProRobot_v0_38/` |
 | Model 3D (podgląd, three.js) | obudowa 0.7.2 | `Robot_X_model_3D_v0_7_2.html` |
 Pełna historia: `HISTORIA_START_TUTAJ_v0_32.md`.
 
@@ -33,7 +33,18 @@ Pełna historia: `HISTORIA_START_TUTAJ_v0_32.md`.
 
 
 
-## STAN PO 0.37 / 0.18 (2026-12-12) – najnowsze
+## STAN PO 0.38 / 0.18 (2026-12-12) – najnowsze
+Użytkownik: „wcześniej głowa cały czas patrzyła na mnie, teraz patrzy w jedno miejsce, ruszam się – on dalej tam”.
+- Przyczyny w 0.37: (1) „odpoczynek” – gdy cel przesunął się < 3°, po 8 s robot na 5 s przestawał śledzić (i od pierwszej klatki,
+  bo licznik startował od 0); (2) wychylenie głowy i oczu ok. 2× słabsze niż do 0.36; (3) martwa strefa 2° + wolne wygładzanie;
+  (4) zgubienie twarzy na 0,6 s puszczało głowę.
+- 0.38: bez odpoczynku; nowy suwak **Siła obrotu głowy za człowiekiem** (`rxHeadGain`, domyślnie 250%) w Najważniejsze i Robot X;
+  oczy: 250% = jak dawniej (g = faceGain/125); pion głowy ×0,6 i w dół max 0,5 (żeby nie opadała); martwa strefa 1°, szybsze
+  wygładzanie; twarz zgubiona do 1,2 s – trzyma kierunek. GAZE co 120 ms przy zmianie, inaczej co 0,5 s.
+- Firmware: obrót w bok (25°) tylko gdy talerz obrotowy włączony (`YAWON 1` i zbazowany), inaczej tylko przechył 10° (`gzRoll`).
+- kotlinc 0 błędów. NIE sprawdzone na robocie.
+
+## STAN PO 0.37 / 0.18 (2026-12-12)
 Użytkownik: „z telefonem działa gorzej niż bez; łeb cały czas spada w dół; śledzenie nie działa we wszystkich oczach; menu – trzeba
 skakać po kategoriach; po zamknięciu aplikacji coś świszczy w tle; AI gada w kółko to samo”. Firmware bez zmian (0.18).
 - **Głowa w dół** – 0.36 mnożyło Y twarzy przez „Siłę śledzenia” 250% + paralaksa ze złym polem widzenia → GAZE y = 100 (15° kiwu
