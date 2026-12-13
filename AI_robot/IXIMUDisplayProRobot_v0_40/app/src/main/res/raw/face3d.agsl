@@ -1,0 +1,419 @@
+// IX Face 3D — iX AI Software
+// Twarz robota X liczona na GPU: oczy (kule 3D z oświetleniem, odbiciami, powiekami), brwi i usta 3D,
+// głębia „okna 3D” (śledzenie głowy widza) i paralaksa z IMU. Style: 0 Obiektyw, 1 Pixar, 2 Hologram, 3 Ludzkie.
+
+uniform float2 uRes;
+uniform float uTime;
+uniform float uStyle;
+uniform float uIntro;     // 0..1 animacja startu
+uniform float3 uCol;      // kolor robota
+uniform float3 uIris;     // kolor tęczówki
+uniform float4 uE0;       // oko 0: cx, cy, r, otwarcie
+uniform float4 uE1;       // oko 1 (r = 0 → brak)
+uniform float4 uGaze;     // spojrzenie: g0x, g0y, g1x, g1y (-1..1, y w dół)
+uniform float4 uLook;     // upperTilt, lowerLift, pupil, browTilt
+uniform float4 uMisc;     // browLift, side0, side1, brwi (0/1)
+uniform float4 uMouth;    // usta: cx, cy, połowa szer., połowa wys.
+uniform float4 uMouth2;   // poziom mowy, uśmiech (-1..1), widoczne (0/1), zdziwienie (0..1)
+uniform float4 uView;     // widz x, y (-1..1), głębia 0..1, połysk 0..1
+uniform float4 uEnv;      // światło otoczenia 0..1, realizm 0..1, oddech, rezerwa
+
+const float PI = 3.14159265;
+
+float hash(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+
+float noise(float2 p) {
+    float2 i = floor(p);
+    float2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash(i);
+    float b = hash(i + float2(1.0, 0.0));
+    float c = hash(i + float2(0.0, 1.0));
+    float d = hash(i + float2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+float fbm(float2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 4; i++) {
+        v += a * noise(p);
+        p = p * 2.03 + float2(1.7, 9.2);
+        a *= 0.5;
+    }
+    return v;
+}
+
+float3 viewVec() {
+    float3 vv = float3(uView.x, -uView.y, 0.0) * 0.35 * uView.z;
+    return normalize(vv + float3(0.0, 0.0, 1.0));
+}
+
+// ------------------------------------------------------------------ tło (głębokie „okno”)
+
+float3 background(float2 p) {
+    float m = min(uRes.x, uRes.y);
+    float2 c = (p - uRes * 0.5) / m;
+    float2 bp = c - uView.xy * 0.10 * uView.z;
+    float3 col = float3(0.0);
+    if (uStyle < 0.5) {
+        col = float3(0.022, 0.024, 0.028) + float3(0.06) * exp(-length(bp - float2(0.0, -0.55)) * 2.2);
+    } else if (uStyle < 1.5) {
+        col = mix(float3(0.07, 0.09, 0.16), float3(0.015, 0.02, 0.04), clamp(length(bp) * 1.3, 0.0, 1.0));
+    } else if (uStyle < 2.5) {
+        float2 g = bp * 7.0;
+        float grid = max(smoothstep(0.06, 0.0, abs(fract(g.x) - 0.5) - 0.44), smoothstep(0.06, 0.0, abs(fract(g.y + uTime * 0.15) - 0.5) - 0.44));
+        col = uCol * (0.025 + 0.06 * grid * smoothstep(0.9, 0.1, length(bp)));
+    } else {
+        col = mix(float3(0.05, 0.035, 0.03), float3(0.012, 0.008, 0.007), clamp(length(bp) * 1.2, 0.0, 1.0));
+    }
+    // ściany „okna” odsłaniane przy ruchu głowy widza
+    float2 uv = p / uRes;
+    float k = 0.07 * uView.z;
+    float wl = max(0.0, uView.x) * k + 0.0005;
+    float wr = max(0.0, -uView.x) * k + 0.0005;
+    float wt = max(0.0, uView.y) * k + 0.0005;
+    float wb = max(0.0, -uView.y) * k + 0.0005;
+    float walls = smoothstep(0.0, wl, uv.x) * smoothstep(0.0, wr, 1.0 - uv.x) * smoothstep(0.0, wt, uv.y) * smoothstep(0.0, wb, 1.0 - uv.y);
+    col *= mix(0.25, 1.0, walls);
+    col *= 1.0 - 0.35 * pow(length(uv - 0.5) * 1.3, 2.0);
+    return col;
+}
+
+// ------------------------------------------------------------------ powieki (wspólne)
+
+float lidTop(float qx, float open, float side) {
+    return -0.1 + 1.15 * open - uLook.x * side * qx / 1.6;   // v0.36: + złość = wewnętrzny kącik NIŻEJ (było odwrotnie)
+}
+
+float lidLow(float qx, float open) {
+    float lo = -0.1 - 0.95 * open;
+    if (uLook.y > 0.0) {
+        float e = clamp(1.0 - (qx / 1.35) * (qx / 1.35), 0.0, 1.0);
+        lo = max(lo, -(2.125 - uLook.y) + 1.075 * sqrt(e));
+    }
+    return lo;
+}
+
+// ------------------------------------------------------------------ oko
+
+float4 eye(float2 p, float4 E, float2 g, float side) {
+    if (E.z <= 0.0) return float4(0.0);
+    float m = min(uRes.x, uRes.y);
+    float2 cpos = E.xy + uView.xy * uView.z * 0.025 * m;
+    float2 q = (p - cpos) / E.z;
+    q.y = -q.y;
+    float intro = uIntro;
+    // Pixar: wyskok z odbiciem
+    if (uStyle > 0.5 && uStyle < 1.5) {
+        float s = intro < 1.0 ? clamp(1.0 - pow(1.0 - intro, 3.0) + sin(intro * 9.0) * 0.12 * (1.0 - intro), 0.01, 1.3) : 1.0;
+        q /= s;
+    }
+    float d = length(q);
+    if (d > 1.45) return float4(0.0);
+    float aa = 1.6 / E.z;
+    float open = clamp(E.w, 0.0, 1.2);
+    if (uStyle > 2.5) open *= smoothstep(0.0, 0.7, intro);        // ludzkie: powolne otwarcie
+    if (uStyle > 0.5 && uStyle < 1.5) open *= smoothstep(0.25, 0.9, intro);
+    float top = lidTop(q.x, open, side);
+    float low = lidLow(q.x, open);
+    float aperture = smoothstep(-aa, aa, top - q.y) * smoothstep(-aa, aa, q.y - low);
+
+    float3 L = normalize(float3(-0.45, 0.6, 0.66));
+    float3 V = viewVec();
+    float2 vv = (V.xy / V.z);
+    float gloss = uView.w;
+    float amb = uEnv.x;
+    float3 gd = normalize(float3(g.x * 0.55, -g.y * 0.45, 1.0));
+    float pupil = uLook.z * mix(1.35, 0.78, amb);
+
+    float3 col = float3(0.0);
+    float alpha = 0.0;
+
+    // ============================== 0: OBIEKTYW
+    if (uStyle < 0.5) {
+        float R = 0.86;
+        if (d < 1.13) {
+            // obudowa: szczotkowane aluminium z fazą i radełkiem
+            float t = clamp((d - R) / (1.13 - R), 0.0, 1.0);
+            float ang = atan(q.y, q.x);
+            float2 dir = q / max(d, 0.001);
+            float3 n = normalize(float3(dir * cos(t * PI) * 0.9, sin(t * PI) + 0.25));
+            float brushed = 0.55 + 0.15 * noise(float2(ang * 60.0, d * 3.0));
+            float knurl = t > 0.62 ? 0.75 + 0.25 * step(0.5, fract(ang * 72.0 / (2.0 * PI))) : 1.0;
+            float dif = 0.35 + 0.65 * max(dot(n, L), 0.0);
+            float spec = pow(max(dot(reflect(-L, n), V), 0.0), 18.0 + 40.0 * gloss);
+            float3 metal = float3(0.62, 0.64, 0.68) * brushed * knurl * dif + float3(spec) * (0.5 + 0.6 * gloss);
+            col = metal;
+            alpha = smoothstep(1.13 + aa, 1.13 - aa, d) * step(R, d);
+            // czerwona kropka iX na obudowie
+            float2 dot0 = float2(cos(2.35), sin(2.35)) * 1.0;
+            col = mix(col, float3(0.9, 0.08, 0.1), smoothstep(0.035, 0.02, length(q - dot0)));
+        }
+        if (d < R) {
+            float2 qn = q / R;
+            float dn = length(qn);
+            float3 n = float3(qn, sqrt(max(0.0, 1.0 - dn * dn)));
+            // ciemne szkło
+            float3 glass = float3(0.008, 0.01, 0.014);
+            // przysłona (listki) — warstwa głębiej, przesuwa się z patrzeniem i widzem
+            float2 ap = qn - gd.xy * 0.28 + vv * 0.18;
+            float rr = length(ap);
+            float a = atan(ap.y, ap.x) + uTime * 0.05;
+            float seg = 2.0 * PI / 7.0;
+            float am = mod(a, seg) - seg * 0.5;
+            float openA = clamp(0.16 + 0.3 * (pupil - 0.6), 0.1, 0.58);
+            openA *= smoothstep(0.0, 0.8, intro) * 0.9 + 0.1;
+            float polyR = openA / cos(am);
+            float blades = smoothstep(polyR - 0.01, polyR + 0.01, rr) * smoothstep(0.97, 0.93, rr);
+            float bladeLines = smoothstep(0.012, 0.0, abs(fract((a + rr * 2.4) / seg) - 0.5) - 0.48);
+            float3 bladeCol = float3(0.07, 0.075, 0.085) * (0.8 + 0.4 * (1.0 - rr)) + float3(0.05) * bladeLines;
+            // matryca / dioda w głębi
+            float2 sp = qn - gd.xy * 0.4 + vv * 0.32;
+            float sr = length(sp);
+            float3 sensor = uCol * (0.18 + 1.25 * exp(-sr * sr * 9.0)) * (0.85 + 0.15 * sin(sr * 90.0));
+            sensor += float3(1.0) * exp(-sr * sr * 120.0) * 0.6;
+            float3 inner = mix(sensor, bladeCol, blades);
+            // ostrość przy starcie (rozmyta → ostra)
+            inner = mix(float3(0.03) + uCol * 0.15, inner, smoothstep(0.2, 1.0, intro));
+            col = glass + inner * smoothstep(0.98, 0.9, dn);
+            // powłoka antyrefleksyjna (fiolet/zieleń) i fresnel
+            float fres = pow(dn, 5.0);
+            float3 coat = mix(float3(0.55, 0.2, 0.95), float3(0.15, 0.95, 0.55), 0.5 + 0.5 * sin(atan(qn.y, qn.x) * 2.0 + 1.3));
+            col += coat * fres * 0.45;
+            // odbicia: łuk okna i punkt
+            float arc = smoothstep(0.05, 0.0, abs(length(qn - float2(0.08, -0.08)) - 0.62)) * smoothstep(0.35, 0.0, abs(atan(qn.y, qn.x) - 2.25));
+            col += float3(0.9) * arc * (0.35 + 0.5 * gloss);
+            col += float3(1.0) * pow(max(dot(reflect(-L, n), V), 0.0), 60.0 + 120.0 * gloss) * 0.9;
+            // migawka zamiast powiek
+            float shutter = 1.0 - aperture;
+            float edge = smoothstep(0.05, 0.0, abs(top - q.y)) + smoothstep(0.05, 0.0, abs(q.y - low));
+            float3 sh = float3(0.13, 0.135, 0.15) * (0.7 + 0.3 * q.y) + float3(0.25) * edge * shutter;
+            col = mix(col, sh, shutter);
+            alpha = smoothstep(R + aa, R - aa, d) + alpha * step(R, d);
+        }
+        return float4(col * alpha, alpha);
+    }
+
+    // ============================== 2: HOLOGRAM (addytywny)
+    if (uStyle > 1.5 && uStyle < 2.5) {
+        float reveal = smoothstep(q.y - 0.1, q.y + 0.1, mix(-1.3, 1.3, intro));
+        float stat = (1.0 - intro) * noise(p * 0.7 + uTime * 60.0);
+        float flick = 0.9 + 0.1 * noise(float2(uTime * 18.0, 3.0));
+        float scan = 0.82 + 0.18 * sin(p.y * 1.4 - uTime * 24.0);
+        float rim = pow(clamp(d, 0.0, 1.0), 4.0) * smoothstep(1.02, 0.97, d);
+        float rings = smoothstep(0.05, 0.0, abs(fract(d * 4.0 - uTime * 0.35) - 0.5) - 0.42) * step(d, 1.0)
+            * (0.35 + 0.65 * step(0.5, fract(atan(q.y, q.x) / (2.0 * PI) * 6.0 + uTime * 0.08)));
+        float2 ip = q - gd.xy * 0.7 + vv * 0.15;
+        float id = length(ip);
+        float iris = exp(-abs(id - 0.34 * pupil) * 38.0) + exp(-id * id * 45.0) * 1.2;
+        float halo = exp(-max(d - 1.0, 0.0) * 9.0) * 0.25;
+        float body = (0.06 + rim * 1.1 + rings * 0.35 + iris * 1.1) * step(d, 1.0) * aperture;
+        float lidLine = (exp(-abs(top - q.y) * 40.0) + exp(-abs(q.y - low) * 40.0)) * step(d, 1.0) * 0.8 * step(open, 1.15);
+        float I = (body + lidLine + halo) * flick * scan * reveal + stat * 0.4 * step(d, 1.1);
+        col = uCol * I + float3(1.0) * pow(iris, 3.0) * 0.25 * aperture;
+        return float4(col, clamp(I, 0.0, 1.0) * 0.0);
+    }
+
+    // ============================== 1: PIXAR i 3: LUDZKIE
+    bool human = uStyle > 2.5;
+    float realism = uEnv.y;
+    if (d < 1.0) {
+        float z = sqrt(max(0.0, 1.0 - d * d));
+        float3 n = float3(q, z);
+        float dif = 0.45 + 0.55 * max(dot(n, L), 0.0);
+        // białko
+        float3 scl = human ? float3(0.92, 0.89, 0.85) : float3(0.97, 0.965, 0.95);
+        if (human) {
+            float vein = smoothstep(0.6, 0.85, fbm(q * 7.0 + float2(3.0, 1.0))) * pow(d, 2.5) * realism;
+            scl = mix(scl, float3(0.75, 0.25, 0.22), vein * 0.6);
+            scl *= mix(1.0, 0.55, pow(d, 3.0));
+        } else {
+            scl = mix(scl, float3(0.86, 0.72, 0.68), pow(1.0 - z, 2.0) * 0.6);
+        }
+        col = scl * dif;
+        // tęczówka na powierzchni kuli (warstwa głębiej → paralaksa)
+        float2 ip = q - gd.xy * 0.78 + vv * 0.12;
+        float fs = mix(1.0, 0.72, abs(gd.x));
+        ip.x /= fs;
+        float id = length(ip);
+        float irisR = human ? 0.43 : 0.5;
+        float pupR = (human ? 0.16 : 0.24) * pupil;
+        float ang = atan(ip.y, ip.x);
+        float3 ic;
+        if (human) {
+            float fib = fbm(float2(ang * 9.0, id * 16.0));
+            float crypt = smoothstep(0.55, 0.75, fbm(float2(ang * 5.0 + 3.0, id * 9.0)));
+            ic = uIris * (0.45 + 0.85 * fib) * (1.0 - 0.35 * crypt * realism);
+            float coll = exp(-abs(id - pupR * 1.6) * 18.0);
+            ic = mix(ic, float3(0.85, 0.62, 0.3), coll * 0.45 * realism);
+            ic *= mix(1.0, 0.35, smoothstep(irisR * 0.78, irisR, id));
+        } else {
+            float fib = noise(float2(ang * 14.0, id * 5.0));
+            ic = mix(uIris * 1.25, uIris * 0.55, id / irisR) * (0.85 + 0.25 * fib);
+            ic *= mix(1.0, 0.5, smoothstep(irisR * 0.85, irisR, id));
+        }
+        float irisM = smoothstep(irisR + aa, irisR - aa, id);
+        col = mix(col, ic * (0.55 + 0.45 * dif), irisM);
+        float pupM = smoothstep(pupR + aa, pupR - aa, id);
+        col = mix(col, float3(0.01), pupM);
+        // cień powieki na oku
+        float ao = smoothstep(0.0, 0.45, top - q.y);
+        col *= mix(0.45, 1.0, ao);
+        // odbicia (rogówka): światło + okno
+        float spec = pow(max(dot(reflect(-L, n), V), 0.0), 40.0 + 160.0 * gloss);
+        col += float3(1.0) * spec * (0.6 + 0.6 * gloss);
+        float2 hl = ip * fs - float2(-0.2, 0.22) - vv * 0.1;
+        float win = human ? smoothstep(0.02, 0.0, max(abs(hl.x) - 0.07, abs(hl.y) - 0.05)) : smoothstep(0.13, 0.1, length(hl));
+        col += float3(1.0) * win * (human ? 0.55 : 0.9) * irisM * (0.4 + 0.6 * gloss);
+        float2 hl2 = ip * fs - float2(0.2, -0.18);
+        col += float3(1.0) * smoothstep(0.06, 0.04, length(hl2)) * 0.7 * irisM * (human ? 0.4 : 1.0);
+        // wilgotna linia nad dolną powieką (ludzkie)
+        if (human) col += float3(0.9) * exp(-abs(q.y - low - 0.03) * 60.0) * 0.35 * aperture * realism;
+        alpha = aperture * smoothstep(1.0 + aa, 1.0 - aa, d);
+        // kącik łzowy
+        if (human) {
+            float2 car = q - float2(0.86 * side, -0.12);
+            col = mix(col, float3(0.85, 0.45, 0.45), smoothstep(0.16, 0.08, length(car)) * 0.8);
+        }
+    }
+    // powieki (poza otworem) — plastik robota (Pixar) albo skóra (ludzkie)
+    float lidR = 1.08;
+    if (d < lidR) {
+        float zl = sqrt(max(0.0, lidR * lidR - d * d)) / lidR;
+        float3 nl = normalize(float3(q / lidR, zl));
+        float dl = 0.4 + 0.6 * max(dot(nl, L), 0.0);
+        float3 lc = human ? float3(0.78, 0.58, 0.48) * dl : float3(0.9, 0.91, 0.94) * dl;
+        lc += float3(1.0) * pow(max(dot(reflect(-L, nl), V), 0.0), 30.0) * (human ? 0.15 : 0.45);
+        // krawędź powieki
+        float edgeT = smoothstep(0.08, 0.0, q.y - top);
+        float edgeL = smoothstep(0.06, 0.0, low - q.y);
+        if (human) {
+            lc = mix(lc, float3(0.05, 0.03, 0.03), edgeT * 0.9 * step(top, q.y));
+            lc = mix(lc, float3(0.3, 0.18, 0.15), edgeL * 0.6 * step(q.y, low));
+            lc *= 1.0 - 0.25 * exp(-abs(q.y - top - 0.32) * 25.0) * step(top, q.y);
+        } else {
+            lc *= 1.0 - 0.35 * (edgeT * step(top, q.y) + edgeL * step(q.y, low));
+        }
+        float lidA = (1.0 - aperture) * smoothstep(lidR + aa, lidR - aa, d);
+        col = mix(col, lc, lidA);
+        alpha = max(alpha, lidA);
+    }
+    // oczodół (ludzkie): miękki cień skóry wokół oka
+    if (human && d >= 1.0 && d < 1.45) {
+        float s = smoothstep(1.45, 1.05, d) * 0.55 * realism;
+        col = mix(col, float3(0.3, 0.2, 0.17) * (0.6 + 0.4 * q.y), s * (1.0 - alpha));
+        alpha = max(alpha, s);
+    }
+    // Pixar: delikatny cień pod okiem na tle
+    if (!human && d >= 1.0 && d < 1.3) {
+        float sh = smoothstep(1.3, 1.02, length(q + float2(0.05, 0.08))) * 0.5;
+        alpha = max(alpha, sh * (1.0 - alpha));
+    }
+    return float4(col * alpha, alpha);
+}
+
+// ------------------------------------------------------------------ brwi 3D
+
+float4 brow(float2 p, float4 E, float side) {
+    if (E.z <= 0.0 || uMisc.w < 0.5) return float4(0.0);
+    float m = min(uRes.x, uRes.y);
+    float2 cpos = E.xy + uView.xy * uView.z * 0.02 * m;
+    float2 q = (p - cpos) / E.z;
+    q.y = -q.y;
+    q.y -= 1.28 + uMisc.x;
+    float x = q.x;
+    float xs = x * side;
+    float inner = uLook.w * 0.6;
+    float lin = mix(0.3 * inner, -inner, clamp((xs + 0.75) / 1.5, 0.0, 1.0));
+    float arch = 0.12 * (1.0 - (x / 0.75) * (x / 0.75));
+    float dy = q.y - (lin + arch);
+    float th = uStyle > 2.5 ? 0.085 * (1.2 - 0.5 * clamp((xs + 0.75) / 1.5, 0.0, 1.0)) : (uStyle > 0.5 && uStyle < 1.5 ? 0.13 : 0.09);
+    float dist = length(float2(max(abs(x) - 0.75, 0.0), dy));
+    float aa = 1.6 / E.z;
+    float a = smoothstep(th + aa, th - aa, dist) * smoothstep(0.0, 0.25, uIntro);
+    if (a <= 0.0) return float4(0.0);
+    float hgt = sqrt(max(0.0, 1.0 - (dist / th) * (dist / th)));
+    float3 n = normalize(float3(0.0, sign(dy) * dist / th, hgt));
+    float3 L = normalize(float3(-0.45, 0.6, 0.66));
+    float dif = 0.35 + 0.65 * max(dot(n, L), 0.0);
+    float spec = pow(max(dot(reflect(-L, n), viewVec()), 0.0), 30.0);
+    float3 col;
+    if (uStyle < 0.5) col = float3(0.6, 0.62, 0.66) * dif * (0.85 + 0.15 * noise(float2(x * 80.0, 1.0))) + spec * 0.8;
+    else if (uStyle < 1.5) col = float3(0.16, 0.17, 0.21) * dif + spec * 0.5;
+    else if (uStyle < 2.5) { col = uCol * (0.6 + 0.8 * hgt); return float4(col * a, 0.0); }
+    else col = float3(0.16, 0.1, 0.07) * dif * (0.6 + 0.6 * fbm(float2(x * 30.0 + q.y * 8.0, q.y * 60.0))) + spec * 0.15;
+    return float4(col * a, a);
+}
+
+// ------------------------------------------------------------------ usta 3D
+
+float4 mouth(float2 p) {
+    if (uMouth2.z < 0.5 || uMouth.z <= 0.0) return float4(0.0);
+    float m = min(uRes.x, uRes.y);
+    float2 c = uMouth.xy + uView.xy * uView.z * 0.02 * m;
+    float hw = uMouth.z;
+    float hh = uMouth.w;
+    float x = (p.x - c.x) / hw;
+    if (abs(x) > 1.08) return float4(0.0);
+    float y = -(p.y - c.y);
+    float lvl = uMouth2.x;
+    float wow = uMouth2.w;
+    float xw = x * (1.0 + wow * 1.2);
+    float env = sqrt(max(0.0, 1.0 - xw * xw));
+    float center = uMouth2.y * hh * 0.9 * (x * x - 0.35);
+    float op = (0.1 + 0.9 * max(lvl, wow * 0.8)) * hh * 0.75 * env;
+    float lip = hh * 0.22 * (0.4 + 0.6 * env);
+    float dy = abs(y - center);
+    float aa = 1.5;
+    float inside = smoothstep(op + aa, op - aa, dy) * step(abs(xw), 1.0);
+    float tube = smoothstep(op + lip + aa, op + lip - aa, dy) * (1.0 - inside) * step(abs(xw), 1.04);
+    float t = clamp((dy - op) / max(lip, 0.001), 0.0, 1.0);
+    float3 n = normalize(float3(0.0, sign(y - center) * cos(t * PI) * 0.8, sin(t * PI) + 0.2));
+    float3 L = normalize(float3(-0.45, 0.6, 0.66));
+    float dif = 0.35 + 0.65 * max(dot(n, L), 0.0);
+    float spec = pow(max(dot(reflect(-L, n), viewVec()), 0.0), 24.0);
+    float3 cav;
+    float3 rim;
+    float ry = (y - center) / max(op, 0.001);
+    if (uStyle < 0.5) {
+        // szczelina z diodami LED (equalizer)
+        float bx = floor((x + 1.0) * 9.0);
+        float bar = 0.25 + 0.75 * lvl * (0.5 + 0.5 * sin(uTime * 13.0 + bx * 1.9) * sin(uTime * 4.1 + bx));
+        float inBar = step(abs(fract((x + 1.0) * 9.0) - 0.5), 0.32) * step(abs(ry), bar);
+        cav = float3(0.01) + uCol * inBar * 1.2;
+        rim = float3(0.6, 0.62, 0.66) * dif + spec * 0.8;
+    } else if (uStyle < 1.5) {
+        cav = mix(float3(0.28, 0.04, 0.07), float3(0.85, 0.38, 0.45), smoothstep(-0.2, -0.9, ry) * step(0.25, lvl + wow));
+        rim = float3(0.14, 0.15, 0.19) * dif + spec * 0.4;
+    } else if (uStyle < 2.5) {
+        float wave = exp(-abs(ry - 0.6 * sin(x * 14.0 + uTime * 16.0) * lvl) * 6.0);
+        float3 g = uCol * (wave * 1.3 * inside + tube * 0.8);
+        return float4(g, 0.0);
+    } else {
+        float teeth = smoothstep(0.35, 0.55, ry) * step(0.2, lvl + wow);
+        cav = mix(float3(0.12, 0.03, 0.03), float3(0.88, 0.85, 0.8), teeth);
+        rim = float3(0.66, 0.36, 0.36) * dif + spec * 0.35;
+    }
+    float3 col = cav * inside + rim * tube;
+    float a = clamp(inside + tube, 0.0, 1.0) * smoothstep(0.3, 0.8, uIntro);
+    return float4(col * a, a);
+}
+
+// ------------------------------------------------------------------ złożenie
+
+float4 over(float4 dst, float4 src) { return src + dst * (1.0 - src.a); }
+
+half4 main(float2 p) {
+    float4 col = float4(background(p), 1.0);
+    float4 e0 = eye(p, uE0, uGaze.xy, uMisc.y);
+    float4 e1 = eye(p, uE1, uGaze.zw, uMisc.z);
+    col = over(col, e0);
+    col = over(col, e1);
+    col = over(col, brow(p, uE0, uMisc.y));
+    col = over(col, brow(p, uE1, uMisc.z));
+    col = over(col, mouth(p));
+    // światło otoczenia: w ciemności lekko przygaszone
+    col.rgb *= mix(0.78, 1.0, uEnv.x);
+    return half4(col.rgb, 1.0);
+}

@@ -17,7 +17,7 @@ W tym czacie: **tylko soft** (firmware GT2560 + aplikacja Android). Obudowa/3D i
 | Element | Wersja | Folder |
 |---|---|---|
 | Firmware GT2560 | **0.18** (wgranie z telefonu: Ustawienia → Aktualizuj robota, albo z komputera) | `iX_Robot_Firmware_v0_18/` (+ `.hex`) |
-| Aplikacja | **0.39** (versionCode 45) – modele Vosk (pl, de, spk) dodać wg `VOSK_MODELE.txt` | `IXIMUDisplayProRobot_v0_39/` |
+| Aplikacja | **0.40** (versionCode 46) – modele Vosk (pl, de, spk) dodać wg `VOSK_MODELE.txt` | `IXIMUDisplayProRobot_v0_40/` |
 | Model 3D (podgląd, three.js) | obudowa 0.7.2 | `Robot_X_model_3D_v0_7_2.html` |
 Pełna historia: `HISTORIA_START_TUTAJ_v0_32.md`.
 
@@ -33,7 +33,23 @@ Pełna historia: `HISTORIA_START_TUTAJ_v0_32.md`.
 
 
 
-## STAN PO 0.39 / 0.18 (2026-12-12) – najnowsze
+## STAN PO 0.40 / 0.18 (2026-12-13) – najnowsze
+**Strona WWW robota** (ustalone: serwer w telefonie, Wi-Fi domowe, na razie bez hasła; internet i kamera domowa – następny krok).
+- `WebServer.kt`: własny serwer HTTP (bez bibliotek) na porcie 8080, start w `RobotBus.init` (prefs `webOn`, domyślnie wł.),
+  stop w `AppQuit`. Adres i przełącznik: Najważniejsze → „Strona WWW robota”. API: `/api/stream` (SSE 10×/s: pozycja, płetwy,
+  emocja, mowa, wzrok, log), `/api/meta`, `/api/settings`, `/api/set`, `/api/act` (pose, look, flap, emo, gest, face, home, stop,
+  sleep, wake, say, cmd = komenda jak głos, raw = konsola, see, vision), `/cam.mjpg?m=scan|cam` (skaner rysowany ScanArt / obraz
+  z aparatu `Vision.lastColor`, tylko gdy ktoś ogląda).
+- `WebUi.kt`: **wszystkie ustawienia** = rejestr kontrolek menu (switchRow, sliderRow, segRow, chipGrid, buttonRow, label
+  w MainActivity zgłaszają się do `WebUi.reg`). Strona zmienia je tym samym kodem co dotyk. Wymaga otwartej aplikacji (MainActivity).
+- `assets/web`: `index.html` (płynne szkło, animacje, cienie), model 3D v0.7.2 (`meshes.json` z pliku HTML modelu) z kinematyką
+  3-RRS – rusza się jak robot, oczy rysowane na żywo (kierunek, mrugnięcia, emocje, mowa), three.js 0.160 offline (`lib/`).
+- Sprawdzone: kotlinc 0 błędów; strona w Chromium z atrapą API (desktop i telefon): model, stan na żywo, ustawienia, pad głowy
+  wysyła `pose`. NIE sprawdzone na telefonie.
+- Następny krok (ustalone, ważne): dostęp przez internet + kamera domowa. Najprościej: Tailscale (darmowy) na telefonie i Macu –
+  ten sam adres działa spoza domu; potem hasło.
+
+## STAN PO 0.39 / 0.18 (2026-12-12)
 Użytkownik: „na początku fajnie śledził, po chwili przestał i łeb znowu spada w dół; wyłączone usta i tak są”.
 - **Głowa opada po chwili** – auto-poziomowanie (`RobotLevel`, domyślnie włączone: po każdym ruchu/geście i co 30 s) wysyła `LVL`,
   a firmware (`motionLevelFix`) przestawia licznik kroków NA STAŁE. Każdy niedokładny pomiar (Życie, spojrzenia, wychylenie do

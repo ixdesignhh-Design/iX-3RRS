@@ -1,0 +1,39 @@
+iX AI Software – IX IMU Display Pro 0.28 – MODELE MOWY i GŁOSU
+
+Aplikacja ma wbudowane „ucho” (Vosk). Modele mowy NIE są w tym ZIP-ie (serwer modeli był niedostępny przy pakowaniu).
+Dodaj je raz do projektu przed budowaniem – potem są w APK na stałe (nic nie pobiera się w aplikacji).
+
+1. Pobierz na telefonie (ok. 50 MB każdy):
+   PL: https://alphacephei.com/vosk/models/vosk-model-small-pl-0.22.zip
+   DE: https://alphacephei.com/vosk/models/vosk-model-small-de-0.15.zip
+
+2. Rozpakuj (np. ZArchiver). Ważne: do folderu języka trafia ZAWARTOŚĆ folderu modelu:
+
+   app/src/main/assets/vosk/pl/am/...        ← z vosk-model-small-pl-0.22/am
+   app/src/main/assets/vosk/pl/conf/...
+   app/src/main/assets/vosk/pl/graph/...
+   app/src/main/assets/vosk/pl/ivector/...
+
+   app/src/main/assets/vosk/de/am/...        ← z vosk-model-small-de-0.15/...
+   app/src/main/assets/vosk/de/conf/...
+   app/src/main/assets/vosk/de/graph/...
+   app/src/main/assets/vosk/de/ivector/...
+
+   Sprawdzenie: musi istnieć plik app/src/main/assets/vosk/pl/am/final.mdl
+
+   NOWE w 0.28 – MODEL GŁOSU (kto mówi), ok. 13 MB:
+   https://alphacephei.com/vosk/models/vosk-model-spk-0.4.zip
+   Zawartość folderu vosk-model-spk-0.4 (pliki final.ext.raw, mean.vec, transform.mat, mfcc.conf …)
+   do:  app/src/main/assets/vosk/spk/
+   Sprawdzenie: musi istnieć plik app/src/main/assets/vosk/spk/mfcc.conf
+
+   Jeśli w 0.27 już dodałeś modele pl/de – przenieś folder assets/vosk z projektu 0.27 do 0.28 (nic nie pobieraj ponownie).
+
+3. Zbuduj w „Code on the Go”. Przy PIERWSZYM budowaniu Gradle pobierze bibliotekę Vosk
+   (com.alphacephei:vosk-android:0.3.47 + jna 5.13.0) – potrzebny internet tylko wtedy.
+
+4. Pierwsze uruchomienie: model rozpakuje się sam (10–20 s, napis na brzuchu i w karcie „GŁOS”).
+   Po aktualizacjach aplikacji już się nie rozpakowuje. Drugi język – przy pierwszym przełączeniu.
+
+Bez modeli aplikacja działa normalnie (AI, robot, światło, pamięć) – karta „GŁOS” pokaże „brak modelu w APK”.
+Bez modelu głosu (spk) działa wszystko oprócz rozpoznawania, kto mówi.

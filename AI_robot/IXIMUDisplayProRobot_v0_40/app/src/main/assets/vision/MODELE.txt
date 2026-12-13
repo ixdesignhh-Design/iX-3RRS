@@ -1,0 +1,5 @@
+Modele wzroku robota (Google MediaPipe, licencja Apache 2.0), pobrane z storage.googleapis.com/mediapipe-models:
+- blaze_face_short_range.tflite  – twarze
+- pose_landmarker_lite.task      – całe ciało (33 punkty)
+- gesture_recognizer.task        – dłonie (21 punktów) + gesty
+- efficientdet_lite0.tflite      – przedmioty (80 rodzajów COCO)
