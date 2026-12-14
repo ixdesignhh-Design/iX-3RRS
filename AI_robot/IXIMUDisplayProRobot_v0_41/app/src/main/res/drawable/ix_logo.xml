@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- iX AI Software — znak "IX": szczotkowany metal z ukośnymi paskami -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="56dp"
+    android:height="36dp"
+    android:viewportWidth="92"
+    android:viewportHeight="60">
+
+    <group>
+        <clip-path android:pathData="M6,6 L22,6 L22,54 L6,54 Z M30,6 L44,6 L57,24 L70,6 L84,6 L64,30 L84,54 L70,54 L57,36 L44,54 L30,54 L50,30 Z" />
+
+        <path android:pathData="M0,0 L92,0 L92,60 L0,60 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="0" android:startY="0"
+                    android:endX="92" android:endY="60">
+                    <item android:offset="0.0" android:color="#FFE6E8EA" />
+                    <item android:offset="0.45" android:color="#FF7A8086" />
+                    <item android:offset="0.7" android:color="#FFC9CDD1" />
+                    <item android:offset="1.0" android:color="#FF4A4F54" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- ukośne paski -->
+        <path android:strokeColor="#CC1A1C1E" android:strokeWidth="2.2"
+            android:pathData="M-10,40 L30,0 M2,52 L54,0 M14,64 L78,0 M38,64 L102,0 M62,64 L112,14" />
+    </group>
+
+    <!-- cienki obrys -->
+    <path android:strokeColor="#FF2A2D30" android:strokeWidth="1.2"
+        android:pathData="M6,6 L22,6 L22,54 L6,54 Z M30,6 L44,6 L57,24 L70,6 L84,6 L64,30 L84,54 L70,54 L57,36 L44,54 L30,54 L50,30 Z" />
+</vector>

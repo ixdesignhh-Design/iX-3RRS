@@ -17,7 +17,7 @@ W tym czacie: **tylko soft** (firmware GT2560 + aplikacja Android). Obudowa/3D i
 | Element | Wersja | Folder |
 |---|---|---|
 | Firmware GT2560 | **0.18** (wgranie z telefonu: Ustawienia → Aktualizuj robota, albo z komputera) | `iX_Robot_Firmware_v0_18/` (+ `.hex`) |
-| Aplikacja | **0.40** (versionCode 46) – modele Vosk (pl, de, spk) dodać wg `VOSK_MODELE.txt` | `IXIMUDisplayProRobot_v0_40/` |
+| Aplikacja | **0.41** (versionCode 47) – modele Vosk (pl, de, spk) dodać wg `VOSK_MODELE.txt` | `IXIMUDisplayProRobot_v0_41/` |
 | Model 3D (podgląd, three.js) | obudowa 0.7.2 | `Robot_X_model_3D_v0_7_2.html` |
 Pełna historia: `HISTORIA_START_TUTAJ_v0_32.md`.
 
@@ -33,7 +33,18 @@ Pełna historia: `HISTORIA_START_TUTAJ_v0_32.md`.
 
 
 
-## STAN PO 0.40 / 0.18 (2026-12-13) – najnowsze
+## STAN PO 0.41 / 0.18 (2026-12-14) – najnowsze
+Użytkownik: „strona się zacina, przy obracaniu ~2 kl/s, sterowanie nie do użycia”. Odtworzone w Chromium: 4,6 kl/s (1×), 2,6 (Retina).
+- Strona: rozmycie tła (backdrop-filter) tylko na panelu bocznym – nie nad animowanym 3D; tło bez animacji; materiały Standard
+  zamiast Physical; cienie PCF 1024 liczone tylko po ruchu; rysowanie tylko gdy coś się zmienia (oczy ~24 kl/s); automatyczne
+  obniżanie jakości (gęstość pikseli, potem cienie), gdy klatka > 30 ms; DOM zmieniany tylko przy zmianie; komunikat kamery nie
+  przebudowuje się co 100 ms. Sterowanie: w drodze zawsze tylko najnowsza pozycja (bez kolejki), pad do ~14/s.
+- Telefon: ruch (pose, look, flap, stop, raw) od razu do kolejki USB, bez czekania na wątek ekranu; `RobotX.send` zostawia w kolejce
+  tylko najnowsze POSE/LOOK/GAZE/FLAP; skaner rysowany poza wątkiem ekranu (`ScanArt.draw` @Synchronized), 480×360, jedna klatka
+  na 100 ms dla wszystkich oglądających.
+- kotlinc 0 błędów; strona bez błędów w Chromium. NIE sprawdzone na Macu/telefonie.
+
+## STAN PO 0.40 / 0.18 (2026-12-13)
 **Strona WWW robota** (ustalone: serwer w telefonie, Wi-Fi domowe, na razie bez hasła; internet i kamera domowa – następny krok).
 - `WebServer.kt`: własny serwer HTTP (bez bibliotek) na porcie 8080, start w `RobotBus.init` (prefs `webOn`, domyślnie wł.),
   stop w `AppQuit`. Adres i przełącznik: Najważniejsze → „Strona WWW robota”. API: `/api/stream` (SSE 10×/s: pozycja, płetwy,
